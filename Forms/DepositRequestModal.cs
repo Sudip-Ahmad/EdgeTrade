@@ -67,8 +67,8 @@ namespace EdgeTrade.Forms
                 Theme.Gold, out info);
 
             Body.AddRange(top, channel, callout, ErrorBox);
-            _submit = AddFooterButton("Submit request", ButtonVariant.Gold, delegate { Submit(); });
-            AddFooterButton("Cancel", ButtonVariant.Secondary, delegate { Close(); });
+            _submit = AddFooterButton("Submit request", ButtonVariant.Gold, btnSubmitRequest_Click);
+            AddFooterButton("Cancel", ButtonVariant.Secondary, btnCancel_Click);
             AcceptButton = _submit;
         }
 
@@ -93,6 +93,15 @@ namespace EdgeTrade.Forms
             }
             catch (ArgumentException ex) { ShowError(ex.Message.Split('\r', '\n')[0]); }
             catch (SqlException ex) { ShowError("Could not submit the request: " + ex.Message); }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnSubmitRequest_Click(object sender, EventArgs e)
+        {
+            Submit();
         }
     }
 }

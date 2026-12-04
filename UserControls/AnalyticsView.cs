@@ -52,7 +52,7 @@ namespace EdgeTrade.UserControls
             RoundedPanel header = Ui.HeaderCard("Market analytics",
                 "Live cross rates, historical corridor performance and P2P spreads, priced in your pricing currency.",
                 null,
-                Ui.Button("Set target rate", ButtonVariant.Gold, Theme.Glyph.Target, delegate { NewWatcher(); }));
+                Ui.Button("Set target rate", ButtonVariant.Gold, Theme.Glyph.Target, btnSetTargetRate_Click));
 
             // ---------------- Chart card ----------------
             _pair = new ThemedDropDown();
@@ -87,13 +87,7 @@ namespace EdgeTrade.UserControls
             _convFrom.SelectionChanged += delegate { RenderConverter(); };
             _convTo = new ThemedDropDown();
             _convTo.SelectionChanged += delegate { RenderConverter(); };
-            FlatButton swap = Ui.Button(string.Empty, ButtonVariant.Secondary, Theme.Glyph.Swap, delegate
-            {
-                object from = _convFrom.SelectedValue;
-                _convFrom.SelectedValue = _convTo.SelectedValue;
-                _convTo.SelectedValue = from;
-                RenderConverter();
-            });
+            FlatButton swap = Ui.Button(string.Empty, ButtonVariant.Secondary, Theme.Glyph.Swap, btnSwap_Click);
             swap.Width = Theme.S(44);
             swap.Height = Theme.S(40);
             RowPanel pair = new RowPanel();
@@ -366,6 +360,23 @@ namespace EdgeTrade.UserControls
                     NotifyDataChanged();
                 }
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnSetTargetRate_Click(object sender, EventArgs e)
+        {
+            NewWatcher();
+        }
+
+        private void btnSwap_Click(object sender, EventArgs e)
+        {
+            object from = _convFrom.SelectedValue;
+            _convFrom.SelectedValue = _convTo.SelectedValue;
+            _convTo.SelectedValue = from;
+            RenderConverter();
         }
     }
 }

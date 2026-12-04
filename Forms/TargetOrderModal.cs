@@ -68,8 +68,8 @@ namespace EdgeTrade.Forms
             _explain = dummy;
 
             Body.AddRange(_direction, Ui.Field("Currency", _currency, _live), values, callout, ErrorBox);
-            _submit = AddFooterButton("Activate watcher", ButtonVariant.Gold, delegate { Submit(); });
-            AddFooterButton("Cancel", ButtonVariant.Secondary, delegate { Close(); });
+            _submit = AddFooterButton("Activate watcher", ButtonVariant.Gold, btnActivateWatcher_Click);
+            AddFooterButton("Cancel", ButtonVariant.Secondary, btnCancel_Click);
             AcceptButton = _submit;
             SuggestRate();
             UpdateExplain();
@@ -134,5 +134,14 @@ namespace EdgeTrade.Forms
         }
 
         public string SubmittedSummary { get; private set; }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnActivateWatcher_Click(object sender, EventArgs e)
+        {
+            Submit();
+        }
     }
 }

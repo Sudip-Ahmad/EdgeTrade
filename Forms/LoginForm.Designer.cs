@@ -596,17 +596,18 @@ namespace EdgeTrade.Forms
             this.designer58.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             this.designer58.Name = "designer58";
             this.designer55.Controls.Add(this.designer58);
-            this.designer59 = new System.Windows.Forms.Button();
-            this.designer59.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
-            this.designer59.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.designer59.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(26)))), ((int)(((byte)(11)))), ((int)(((byte)(46)))));
-            this.designer59.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.5F, System.Drawing.FontStyle.Regular);
-            this.designer59.Location = new System.Drawing.Point(32, 280);
-            this.designer59.Size = new System.Drawing.Size(366, 44);
-            this.designer59.Text = "Sign in";
-            this.designer59.UseVisualStyleBackColor = false;
-            this.designer59.Name = "designer59";
-            this.designer47.Controls.Add(this.designer59);
+            this.btnSignIn = new System.Windows.Forms.Button();
+            this.btnSignIn.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
+            this.btnSignIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSignIn.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(26)))), ((int)(((byte)(11)))), ((int)(((byte)(46)))));
+            this.btnSignIn.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.5F, System.Drawing.FontStyle.Regular);
+            this.btnSignIn.Location = new System.Drawing.Point(32, 280);
+            this.btnSignIn.Size = new System.Drawing.Size(366, 44);
+            this.btnSignIn.Text = "Sign in";
+            this.btnSignIn.UseVisualStyleBackColor = false;
+            this.btnSignIn.Name = "btnSignIn";
+            this.btnSignIn.Click += new System.EventHandler(this.btnSignIn_Click);
+            this.designer47.Controls.Add(this.btnSignIn);
             this.designer60 = new System.Windows.Forms.Panel();
             this.designer60.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(36)))), ((int)(((byte)(79)))));
             this.designer60.Location = new System.Drawing.Point(32, 340);
@@ -624,17 +625,19 @@ namespace EdgeTrade.Forms
             this.designer61.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.designer61.Name = "designer61";
             this.designer47.Controls.Add(this.designer61);
-            this.designer62 = new System.Windows.Forms.Label();
-            this.designer62.AutoSize = false;
-            this.designer62.BackColor = System.Drawing.Color.Transparent;
-            this.designer62.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
-            this.designer62.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.5F, System.Drawing.FontStyle.Regular);
-            this.designer62.Location = new System.Drawing.Point(248, 352);
-            this.designer62.Size = new System.Drawing.Size(150, 30);
-            this.designer62.Text = "Create an account";
-            this.designer62.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer62.Name = "designer62";
-            this.designer47.Controls.Add(this.designer62);
+            this.lnkCreateAccount = new System.Windows.Forms.Label();
+            this.lnkCreateAccount.AutoSize = false;
+            this.lnkCreateAccount.BackColor = System.Drawing.Color.Transparent;
+            this.lnkCreateAccount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
+            this.lnkCreateAccount.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.5F, System.Drawing.FontStyle.Regular);
+            this.lnkCreateAccount.Location = new System.Drawing.Point(248, 352);
+            this.lnkCreateAccount.Size = new System.Drawing.Size(150, 30);
+            this.lnkCreateAccount.Text = "Create an account";
+            this.lnkCreateAccount.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.lnkCreateAccount.Name = "lnkCreateAccount";
+            this.lnkCreateAccount.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.lnkCreateAccount.Click += new System.EventHandler(this.lnkCreateAccount_Click);
+            this.designer47.Controls.Add(this.lnkCreateAccount);
             //
             // LoginForm
             //
@@ -707,9 +710,9 @@ namespace EdgeTrade.Forms
         private System.Windows.Forms.Label designer56;
         private System.Windows.Forms.Label designer57;
         private System.Windows.Forms.Label designer58;
-        private System.Windows.Forms.Button designer59;
+        private System.Windows.Forms.Button btnSignIn;
         private System.Windows.Forms.Panel designer60;
         private System.Windows.Forms.Label designer61;
-        private System.Windows.Forms.Label designer62;
+        private System.Windows.Forms.Label lnkCreateAccount;
     }
 }

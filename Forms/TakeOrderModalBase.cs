@@ -130,8 +130,8 @@ namespace EdgeTrade.Forms
                 calcBox, ErrorBox);
 
             _confirm = AddFooterButton(buying ? "Confirm purchase" : "Confirm sale", buying ? ButtonVariant.Buy : ButtonVariant.Sell,
-                delegate { Execute(); });
-            AddFooterButton("Cancel", ButtonVariant.Secondary, delegate { Close(); });
+                btnConfirm_Click);
+            AddFooterButton("Cancel", ButtonVariant.Secondary, btnCancel_Click);
             AcceptButton = _confirm;
         }
 
@@ -236,6 +236,15 @@ namespace EdgeTrade.Forms
                     Cursor = Cursors.Default;
                 }
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        protected void btnConfirm_Click(object sender, EventArgs e)
+        {
+            Execute();
         }
     }
 }

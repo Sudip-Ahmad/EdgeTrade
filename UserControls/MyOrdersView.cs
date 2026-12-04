@@ -45,8 +45,8 @@ namespace EdgeTrade.UserControls
             RoundedPanel header = Ui.HeaderCard("My orders & watchers",
                 "Cancelling an ad immediately releases its escrow back to your Available balance.",
                 null,
-                Ui.Button("Target watcher", ButtonVariant.Gold, Theme.Glyph.Target, delegate { NewWatcher(); }),
-                Ui.Button("Post ad", ButtonVariant.Primary, Theme.Glyph.Add, delegate { PostAd(); }));
+                Ui.Button("Target watcher", ButtonVariant.Gold, Theme.Glyph.Target, btnTargetWatcher_Click),
+                Ui.Button("Post ad", ButtonVariant.Primary, Theme.Glyph.Add, btnPostAd_Click));
 
             _tabs = new SegmentedSwitch();
             _tabs.SetItems(new[] { "Sell ads", "Buy ads", "Watchers", "History" },
@@ -443,6 +443,20 @@ namespace EdgeTrade.UserControls
                     ActionRect = Rectangle.Empty;
                 }
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnTargetWatcher_Click(object sender, EventArgs e)
+        {
+            NewWatcher();
+        }
+
+        private void btnPostAd_Click(object sender, EventArgs e)
+        {
+            PostAd();
         }
     }
 }

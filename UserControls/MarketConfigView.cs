@@ -38,7 +38,7 @@ namespace EdgeTrade.UserControls
             RoundedPanel header = Ui.HeaderCard("Market parameters & corridors",
                 "Changes apply immediately to every new ad and trade.",
                 null,
-                Ui.Button("Add currency", ButtonVariant.Primary, Theme.Glyph.Add, delegate { AddCurrency(); }));
+                Ui.Button("Add currency", ButtonVariant.Primary, Theme.Glyph.Add, btnAddCurrency_Click));
 
             _band = new ThemedSlider();
             _band.Minimum = 1m;
@@ -205,6 +205,15 @@ namespace EdgeTrade.UserControls
                     Reload();
                 }
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnAddCurrency_Click(object sender, EventArgs e)
+        {
+            AddCurrency();
         }
     }
 }

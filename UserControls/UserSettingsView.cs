@@ -42,7 +42,7 @@ namespace EdgeTrade.UserControls
             _phone.Placeholder = "Optional";
             RowPanel contact = new RowPanel();
             contact.AddWeighted(Ui.Field("Email", _email, null), Ui.Field("Phone", _phone, null));
-            FlatButton saveProfile = Ui.Button("Save profile", ButtonVariant.Primary, Theme.Glyph.Check, delegate { SaveProfile(); });
+            FlatButton saveProfile = Ui.Button("Save profile", ButtonVariant.Primary, Theme.Glyph.Check, btnSaveProfile_Click);
             RowPanel profileActions = new RowPanel();
             profileActions.Add(Ui.Flex(), 1f);
             profileActions.AddFixed(saveProfile);
@@ -55,7 +55,7 @@ namespace EdgeTrade.UserControls
             _baseCurrency.ShowSubText = true;
             _baseCurrency.SelectionChanged += delegate { UpdateHint(); };
             _baseHint = new TextBlock(string.Empty, Theme.Ui(9f), Theme.Muted);
-            FlatButton saveCurrency = Ui.Button("Use this currency", ButtonVariant.Primary, Theme.Glyph.Globe, delegate { SaveCurrency(); });
+            FlatButton saveCurrency = Ui.Button("Use this currency", ButtonVariant.Primary, Theme.Glyph.Globe, btnUseThisCurrency_Click);
             RowPanel currencyActions = new RowPanel();
             currencyActions.Add(Ui.Flex(), 1f);
             currencyActions.AddFixed(saveCurrency);
@@ -70,7 +70,7 @@ namespace EdgeTrade.UserControls
             _confirm = Password("Repeat the new password");
             RowPanel newRow = new RowPanel();
             newRow.AddWeighted(Ui.Field("New password", _new, null), Ui.Field("Confirm new password", _confirm, null));
-            FlatButton change = Ui.Button("Change password", ButtonVariant.Secondary, Theme.Glyph.Lock, delegate { ChangePassword(); });
+            FlatButton change = Ui.Button("Change password", ButtonVariant.Secondary, Theme.Glyph.Lock, btnChangePassword_Click);
             RowPanel passwordActions = new RowPanel();
             passwordActions.Add(Ui.Flex(), 1f);
             passwordActions.AddFixed(change);
@@ -180,6 +180,25 @@ namespace EdgeTrade.UserControls
             catch (UnauthorizedAccessException ex) { Toast(ex.Message, ToastKind.Error); }
             catch (ArgumentException ex) { Toast(ex.Message.Split('\r', '\n')[0], ToastKind.Error); }
             catch (SqlException ex) { Toast("Could not change the password: " + ex.Message, ToastKind.Error); }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnSaveProfile_Click(object sender, EventArgs e)
+        {
+            SaveProfile();
+        }
+
+        private void btnUseThisCurrency_Click(object sender, EventArgs e)
+        {
+            SaveCurrency();
+        }
+
+        private void btnChangePassword_Click(object sender, EventArgs e)
+        {
+            ChangePassword();
         }
     }
 }
