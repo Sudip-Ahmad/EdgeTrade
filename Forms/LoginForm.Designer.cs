@@ -1,4 +1,4 @@
-namespace EdgeTrade.Forms
+﻿namespace EdgeTrade.Forms
 {
     partial class LoginForm
     {
@@ -30,6 +30,7 @@ namespace EdgeTrade.Forms
         {
             this.pnlCard = new System.Windows.Forms.Panel();
             this.lblError = new System.Windows.Forms.Label();
+            this.lnkRegister = new System.Windows.Forms.LinkLabel();
             this.btnLogin = new System.Windows.Forms.Button();
             this.chkShowPassword = new System.Windows.Forms.CheckBox();
             this.txtPassword = new System.Windows.Forms.TextBox();
@@ -45,6 +46,7 @@ namespace EdgeTrade.Forms
             // pnlCard
             //
             this.pnlCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(0)))), ((int)(((byte)(41)))));
+            this.pnlCard.Controls.Add(this.lnkRegister);
             this.pnlCard.Controls.Add(this.lblError);
             this.pnlCard.Controls.Add(this.btnLogin);
             this.pnlCard.Controls.Add(this.chkShowPassword);
@@ -143,10 +145,28 @@ namespace EdgeTrade.Forms
             //
             this.lblError.Font = new System.Drawing.Font("Segoe UI", 8.25F);
             this.lblError.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(246)))), ((int)(((byte)(70)))), ((int)(((byte)(93)))));
-            this.lblError.Location = new System.Drawing.Point(30, 296);
+            this.lblError.Location = new System.Drawing.Point(30, 326);
             this.lblError.Name = "lblError";
-            this.lblError.Size = new System.Drawing.Size(320, 60);
+            this.lblError.Size = new System.Drawing.Size(320, 40);
             this.lblError.TabIndex = 8;
+            //
+            // lnkRegister
+            //
+            this.lnkRegister.ActiveLinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
+            this.lnkRegister.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lnkRegister.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
+            this.lnkRegister.LinkArea = new System.Windows.Forms.LinkArea(18, 17);
+            this.lnkRegister.LinkBehavior = System.Windows.Forms.LinkBehavior.HoverUnderline;
+            this.lnkRegister.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
+            this.lnkRegister.Location = new System.Drawing.Point(30, 296);
+            this.lnkRegister.Name = "lnkRegister";
+            this.lnkRegister.Size = new System.Drawing.Size(320, 22);
+            this.lnkRegister.TabIndex = 9;
+            this.lnkRegister.TabStop = true;
+            this.lnkRegister.Text = "New to EdgeTrade? Create an account";
+            this.lnkRegister.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.lnkRegister.UseCompatibleTextRendering = true;
+            this.lnkRegister.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkRegister_LinkClicked);
             //
             // lblRateStatus
             //
@@ -192,6 +212,7 @@ namespace EdgeTrade.Forms
         private System.Windows.Forms.CheckBox chkShowPassword;
         private System.Windows.Forms.Button btnLogin;
         private System.Windows.Forms.Label lblError;
+        private System.Windows.Forms.LinkLabel lnkRegister;
         private System.Windows.Forms.Label lblRateStatus;
     }
 }

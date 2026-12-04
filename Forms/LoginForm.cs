@@ -64,6 +64,20 @@ namespace EdgeTrade.Forms
             txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
         }
 
+        private void lnkRegister_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            lblError.Text = string.Empty;
+            using (RegisterForm register = new RegisterForm())
+            {
+                if (register.ShowDialog(this) == DialogResult.OK)
+                {
+                    txtUsername.Text = register.RegisteredUsername;
+                    txtPassword.Clear();
+                    txtPassword.Focus();
+                }
+            }
+        }
+
         private void btnLogin_Click(object sender, EventArgs e)
         {
             lblError.Text = string.Empty;
