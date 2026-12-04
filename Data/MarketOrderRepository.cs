@@ -1,0 +1,566 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using EdgeTrade.Models;
+using EdgeTrade.Utils;
+
+namespace EdgeTrade.Data
+{
+    /// <summary>
+    /// Order book, escrow locking, ±price-band validation and atomic trade settlement.
+    /// The marketplace is always priced in the viewer's BaseCurrency (QuoteCurrency filter).
+    /// </summary>
+    public class MarketOrderRepository
+    {
+        public const string DirectionBuyBelow = "BuyBelow";
+        public const string DirectionSellAbove = "SellAbove";
+
+        public const string WatcherWatching = "Watching";
+        public const string WatcherTriggered = "Triggered";
+        public const string WatcherCancelled = "Cancelled";
+
+        private const string OrderColumns =
+            "o.OrderId, o.CreatorUserId, o.OrderSide, o.BaseCurrency, o.QuoteCurrency, o.TotalQuantity, " +
+            "o.RemainingQuantity, o.MinOrderLimit, o.MaxOrderLimit, o.OfferedRate, o.EscrowLockedAmount, " +
+            "o.Status, o.CreatedAt";
+
+        // ---------------------------------------------------------------
+        // Order book queries
+        // ---------------------------------------------------------------
+
+        /// <summary>Seller rates (asks) priced in the viewer's BaseCurrency, cheapest first.</summary>
+        public List<MarketOrder> GetSellOffers(User viewer)
+        {
+            return GetSellOffers(viewer, null);
+        }
+
+        public List<MarketOrder> GetSellOffers(User viewer, string baseCurrencyFilter)
+        {
+            RequireViewer(viewer);
+            return GetOrderBook(MarketOrder.SideSellOffer, viewer.BaseCurrency, baseCurrencyFilter);
+        }
+
+        /// <summary>Buyer rates (bids) priced in the viewer's BaseCurrency, highest first.</summary>
+        public List<MarketOrder> GetBuyBids(User viewer)
+        {
+            return GetBuyBids(viewer, null);
+        }
+
+        public List<MarketOrder> GetBuyBids(User viewer, string baseCurrencyFilter)
+        {
+            RequireViewer(viewer);
+            return GetOrderBook(MarketOrder.SideBuyBid, viewer.BaseCurrency, baseCurrencyFilter);
+        }
+
+        public List<MarketOrder> GetOrderBook(string orderSide, string quoteCurrency, string baseCurrencyFilter)
+        {
+            string sortDirection = orderSide == MarketOrder.SideSellOffer ? "ASC" : "DESC";
+            DataTable table = DbHelper.ExecuteDataTable(
+                "SELECT " + OrderColumns + ", u.Username AS CreatorUsername " +
+                "FROM dbo.MarketOrders o " +
+                "INNER JOIN dbo.Users u ON u.UserId = o.CreatorUserId " +
+                "WHERE o.OrderSide = @Side AND o.QuoteCurrency = @Quote " +
+                "  AND o.Status IN ('Open', 'PartiallyFilled') AND o.RemainingQuantity > 0 " +
+                "  AND u.Status = 'Active' " +
+                "  AND (@Base IS NULL OR o.BaseCurrency = @Base) " +
+                "ORDER BY o.OfferedRate " + sortDirection + ", o.CreatedAt ASC;",
+                DbHelper.Param("@Side", orderSide),
+                DbHelper.Param("@Quote", Validator.NormalizeCurrencyCode(quoteCurrency)),
+                new SqlParameter("@Base", SqlDbType.Char, 3)
+                {
+                    Value = string.IsNullOrWhiteSpace(baseCurrencyFilter)
+                        ? (object)DBNull.Value
+                        : Validator.NormalizeCurrencyCode(baseCurrencyFilter)
+                });
+            return MapOrders(table);
+        }
+
+        public MarketOrder GetOrderById(int orderId)
+        {
+            DataRow row = DbHelper.ExecuteDataRow(
+                "SELECT " + OrderColumns + ", u.Username AS CreatorUsername " +
+                "FROM dbo.MarketOrders o INNER JOIN dbo.Users u ON u.UserId = o.CreatorUserId " +
+                "WHERE o.OrderId = @OrderId;",
+                DbHelper.Param("@OrderId", orderId));
+            return row == null ? null : MapOrder(row);
+        }
+
+        public List<MarketOrder> GetOrdersByUser(int userId, bool includeClosed)
+        {
+            DataTable table = DbHelper.ExecuteDataTable(
+                "SELECT " + OrderColumns + ", u.Username AS CreatorUsername " +
+                "FROM dbo.MarketOrders o INNER JOIN dbo.Users u ON u.UserId = o.CreatorUserId " +
+                "WHERE o.CreatorUserId = @UserId " +
+                "  AND (@IncludeClosed = 1 OR o.Status IN ('Open', 'PartiallyFilled')) " +
+                "ORDER BY o.CreatedAt DESC;",
+                DbHelper.Param("@UserId", userId),
+                DbHelper.Param("@IncludeClosed", includeClosed));
+            return MapOrders(table);
+        }
+
+        // ---------------------------------------------------------------
+        // Price band
+        // ---------------------------------------------------------------
+
+        /// <summary>Live benchmark: price of 1 BaseCurrency in QuoteCurrency (BaseRateToBdt / QuoteRateToBdt).</summary>
+        public decimal GetBenchmarkRate(string baseCurrency, string quoteCurrency)
+        {
+            using (SqlConnection conn = DbHelper.OpenConnection())
+            {
+                return GetBenchmarkRate(conn, null, Validator.NormalizeCurrencyCode(baseCurrency),
+                    Validator.NormalizeCurrencyCode(quoteCurrency));
+            }
+        }
+
+        public decimal GetMaxPriceBandPct()
+        {
+            using (SqlConnection conn = DbHelper.OpenConnection())
+            {
+                decimal band;
+                decimal fee;
+                LoadSettings(conn, null, out band, out fee);
+                return band;
+            }
+        }
+
+        /// <summary>Throws <see cref="PriceBandViolationException"/> when |offered − benchmark| exceeds the band.</summary>
+        public static void ValidatePriceBand(decimal offeredRate, decimal benchmarkRate, decimal maxBandPct)
+        {
+            decimal deviation = CurrencyConverter.DeviationPercent(offeredRate, benchmarkRate);
+            if (Math.Abs(deviation) > maxBandPct)
+            {
+                throw new PriceBandViolationException(offeredRate, benchmarkRate, deviation, maxBandPct);
+            }
+        }
+
+        // ---------------------------------------------------------------
+        // Order creation / cancellation (escrow)
+        // ---------------------------------------------------------------
+
+        /// <summary>Posts a sell offer and locks <paramref name="quantity"/> of BaseCurrency in escrow.</summary>
+        public int CreateSellOffer(int userId, string baseCurrency, string quoteCurrency, decimal quantity,
+                                   decimal minOrderLimit, decimal maxOrderLimit, decimal offeredRate)
+        {
+            return CreateOrder(MarketOrder.SideSellOffer, userId, baseCurrency, quoteCurrency,
+                quantity, minOrderLimit, maxOrderLimit, offeredRate);
+        }
+
+        /// <summary>Posts a buy bid and locks Quantity × OfferedRate of QuoteCurrency in escrow.</summary>
+        public int CreateBuyBid(int userId, string baseCurrency, string quoteCurrency, decimal quantity,
+                                decimal minOrderLimit, decimal maxOrderLimit, decimal offeredRate)
+        {
+            return CreateOrder(MarketOrder.SideBuyBid, userId, baseCurrency, quoteCurrency,
+                quantity, minOrderLimit, maxOrderLimit, offeredRate);
+        }
+
+        private int CreateOrder(string side, int userId, string baseCurrency, string quoteCurrency, decimal quantity,
+                                decimal minOrderLimit, decimal maxOrderLimit, decimal offeredRate)
+        {
+            string baseCode = Validator.NormalizeCurrencyCode(baseCurrency);
+            string quoteCode = Validator.NormalizeCurrencyCode(quoteCurrency);
+            decimal qty = Math.Round(quantity, 4);
+            decimal min = Math.Round(minOrderLimit, 4);
+            decimal max = Math.Round(maxOrderLimit, 4);
+            decimal rate = Math.Round(offeredRate, 6);
+
+            if (baseCode == quoteCode)
+            {
+                throw new ArgumentException("Base and quote currency must differ.");
+            }
+            if (qty <= 0m)
+            {
+                throw new ArgumentOutOfRangeException("quantity", "Quantity must be greater than zero.");
+            }
+            if (rate <= 0m)
+            {
+                throw new ArgumentOutOfRangeException("offeredRate", "Rate must be greater than zero.");
+            }
+            if (min <= 0m || max < min)
+            {
+                throw new ArgumentException("Order limits must satisfy 0 < Min ≤ Max.");
+            }
+            if (min > qty)
+            {
+                throw new ArgumentException("Minimum order limit cannot exceed the total quantity.");
+            }
+            if (max > qty)
+            {
+                max = qty;
+            }
+
+            // Escrow uses the same rules as the domain model.
+            MarketOrder draft = MarketOrder.Create(side, 0, userId, null, baseCode, quoteCode,
+                qty, qty, min, max, rate, 0m, MarketOrder.StatusOpen, DateTime.Now);
+            decimal escrow = draft.CalculateEscrowAmount(qty);
+
+            return DbHelper.ExecuteInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
+            {
+                RequireActiveUser(conn, tx, userId);
+                RequireActiveCurrency(conn, tx, baseCode);
+                RequireActiveCurrency(conn, tx, quoteCode);
+
+                decimal band;
+                decimal fee;
+                LoadSettings(conn, tx, out band, out fee);
+                ValidatePriceBand(rate, GetBenchmarkRate(conn, tx, baseCode, quoteCode), band);
+
+                WalletRepository.EnsureWallet(conn, tx, userId, draft.EscrowCurrency);
+                WalletRepository.LockEscrow(conn, tx, userId, draft.EscrowCurrency, escrow);
+
+                return Convert.ToInt32(DbHelper.ExecuteScalar(conn, tx,
+                    "INSERT INTO dbo.MarketOrders (CreatorUserId, OrderSide, BaseCurrency, QuoteCurrency, TotalQuantity, " +
+                    "    RemainingQuantity, MinOrderLimit, MaxOrderLimit, OfferedRate, EscrowLockedAmount, Status) " +
+                    "VALUES (@UserId, @Side, @Base, @Quote, @Qty, @Qty, @Min, @Max, @Rate, @Escrow, 'Open'); " +
+                    "SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                    DbHelper.Param("@UserId", userId),
+                    DbHelper.Param("@Side", side),
+                    DbHelper.Param("@Base", baseCode),
+                    DbHelper.Param("@Quote", quoteCode),
+                    DbHelper.AmountParam("@Qty", qty),
+                    DbHelper.AmountParam("@Min", min),
+                    DbHelper.AmountParam("@Max", max),
+                    DbHelper.RateParam("@Rate", rate),
+                    DbHelper.AmountParam("@Escrow", escrow)));
+            });
+        }
+
+        /// <summary>Cancels the caller's own order and releases the remaining escrow.</summary>
+        public void CancelOrder(int orderId, int requestingUserId)
+        {
+            DbHelper.RunInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
+            {
+                MarketOrder order = LoadOrderForUpdate(conn, tx, orderId);
+                if (order.CreatorUserId != requestingUserId)
+                {
+                    throw new UnauthorizedAccessException("You can only cancel your own orders.");
+                }
+                CancelOrderCore(conn, tx, order);
+            });
+        }
+
+        /// <summary>Cancels any order (admin moderation) inside the caller's transaction.</summary>
+        internal static void CancelOrderInternal(SqlConnection conn, SqlTransaction tx, int orderId)
+        {
+            CancelOrderCore(conn, tx, LoadOrderForUpdate(conn, tx, orderId));
+        }
+
+        private static void CancelOrderCore(SqlConnection conn, SqlTransaction tx, MarketOrder order)
+        {
+            if (!order.IsActive)
+            {
+                throw new InvalidOperationException("Order #" + order.OrderId + " is already " + order.Status + ".");
+            }
+
+            WalletRepository.ReleaseEscrow(conn, tx, order.CreatorUserId, order.EscrowCurrency, order.EscrowLockedAmount);
+            DbHelper.ExecuteNonQuery(conn, tx,
+                "UPDATE dbo.MarketOrders SET Status = 'Cancelled', EscrowLockedAmount = 0 WHERE OrderId = @OrderId;",
+                DbHelper.Param("@OrderId", order.OrderId));
+        }
+
+        // ---------------------------------------------------------------
+        // Trade settlement
+        // ---------------------------------------------------------------
+
+        /// <summary>
+        /// Takes <paramref name="quantity"/> (BaseCurrency) from an order in one atomic
+        /// SqlTransaction: self-trade check, fill limits, ±band re-validation against the
+        /// live benchmark, escrow settlement, platform fee (charged to the seller in
+        /// QuoteCurrency and credited to PlatformSettings.TotalEarnedFeesBdt), order update
+        /// and trade record. Returns the new TradeId.
+        /// </summary>
+        public int ExecuteTrade(int orderId, int takerUserId, decimal quantity)
+        {
+            decimal qty = Math.Round(quantity, 4);
+            if (qty <= 0m)
+            {
+                throw new ArgumentOutOfRangeException("quantity", "Quantity must be greater than zero.");
+            }
+
+            return DbHelper.ExecuteInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
+            {
+                MarketOrder order = LoadOrderForUpdate(conn, tx, orderId);
+
+                if (order.CreatorUserId == takerUserId)
+                {
+                    throw new SelfTradeException(orderId, takerUserId);
+                }
+                RequireActiveUser(conn, tx, takerUserId);
+                order.ValidateFillQuantity(qty);
+
+                decimal maxBandPct;
+                decimal feePct;
+                LoadSettings(conn, tx, out maxBandPct, out feePct);
+                ValidatePriceBand(order.OfferedRate, GetBenchmarkRate(conn, tx, order.BaseCurrency, order.QuoteCurrency), maxBandPct);
+
+                decimal quoteTotal = order.CalculateQuoteTotal(qty);
+                decimal fee = Math.Round(quoteTotal * feePct / 100m, 4, MidpointRounding.AwayFromZero);
+                decimal sellerProceeds = quoteTotal - fee;
+
+                int buyerId;
+                int sellerId;
+                decimal escrowConsumed;
+
+                if (order is SellOfferOrder)
+                {
+                    // Creator escrowed BaseCurrency; taker pays QuoteCurrency from available balance.
+                    sellerId = order.CreatorUserId;
+                    buyerId = takerUserId;
+                    WalletRepository.DebitAvailable(conn, tx, buyerId, order.QuoteCurrency, quoteTotal);
+                    escrowConsumed = qty;
+                    WalletRepository.ConsumeEscrow(conn, tx, sellerId, order.BaseCurrency, escrowConsumed);
+                }
+                else
+                {
+                    // Creator escrowed QuoteCurrency; taker delivers BaseCurrency from available balance.
+                    buyerId = order.CreatorUserId;
+                    sellerId = takerUserId;
+                    WalletRepository.DebitAvailable(conn, tx, sellerId, order.BaseCurrency, qty);
+                    escrowConsumed = Math.Min(quoteTotal, order.EscrowLockedAmount);
+                    WalletRepository.ConsumeEscrow(conn, tx, buyerId, order.QuoteCurrency, escrowConsumed);
+                    if (quoteTotal > escrowConsumed)
+                    {
+                        // Rounding residue across partial fills: buyer tops up from available balance.
+                        WalletRepository.DebitAvailable(conn, tx, buyerId, order.QuoteCurrency, quoteTotal - escrowConsumed);
+                    }
+                }
+
+                WalletRepository.CreditAvailable(conn, tx, buyerId, order.BaseCurrency, qty);
+                WalletRepository.CreditAvailable(conn, tx, sellerId, order.QuoteCurrency, sellerProceeds);
+
+                decimal newRemaining = order.RemainingQuantity - qty;
+                decimal newEscrow = order.EscrowLockedAmount - escrowConsumed;
+                string newStatus = newRemaining == 0m ? MarketOrder.StatusFilled : MarketOrder.StatusPartiallyFilled;
+                if (newRemaining == 0m && newEscrow > 0m)
+                {
+                    // Return any rounding surplus to the order creator.
+                    WalletRepository.ReleaseEscrow(conn, tx, order.CreatorUserId, order.EscrowCurrency, newEscrow);
+                    newEscrow = 0m;
+                }
+
+                DbHelper.ExecuteNonQuery(conn, tx,
+                    "UPDATE dbo.MarketOrders SET RemainingQuantity = @Remaining, EscrowLockedAmount = @Escrow, Status = @Status " +
+                    "WHERE OrderId = @OrderId;",
+                    DbHelper.AmountParam("@Remaining", newRemaining),
+                    DbHelper.AmountParam("@Escrow", newEscrow),
+                    DbHelper.Param("@Status", newStatus),
+                    DbHelper.Param("@OrderId", orderId));
+
+                int tradeId = Convert.ToInt32(DbHelper.ExecuteScalar(conn, tx,
+                    "INSERT INTO dbo.Trades (OrderId, BuyerUserId, SellerUserId, BaseCurrency, QuoteCurrency, " +
+                    "    TradedQuantity, AgreedRate, QuoteTotalAmount, PlatformFeeAmount) " +
+                    "VALUES (@OrderId, @Buyer, @Seller, @Base, @Quote, @Qty, @Rate, @Total, @Fee); " +
+                    "SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                    DbHelper.Param("@OrderId", orderId),
+                    DbHelper.Param("@Buyer", buyerId),
+                    DbHelper.Param("@Seller", sellerId),
+                    DbHelper.Param("@Base", order.BaseCurrency),
+                    DbHelper.Param("@Quote", order.QuoteCurrency),
+                    DbHelper.AmountParam("@Qty", qty),
+                    DbHelper.RateParam("@Rate", order.OfferedRate),
+                    DbHelper.AmountParam("@Total", quoteTotal),
+                    DbHelper.AmountParam("@Fee", fee)));
+
+                if (fee > 0m)
+                {
+                    decimal feeBdt = CurrencyConverter.ToBdt(fee, GetRateToBdt(conn, tx, order.QuoteCurrency));
+                    DbHelper.ExecuteNonQuery(conn, tx,
+                        "UPDATE dbo.PlatformSettings SET TotalEarnedFeesBdt = TotalEarnedFeesBdt + @FeeBdt, UpdatedAt = GETDATE() " +
+                        "WHERE SettingId = 1;",
+                        DbHelper.AmountParam("@FeeBdt", feeBdt));
+                }
+
+                return tradeId;
+            });
+        }
+
+        // ---------------------------------------------------------------
+        // Target watchers (price alerts)
+        // ---------------------------------------------------------------
+
+        public int CreateTargetWatcher(int userId, string baseCurrency, string quoteCurrency, string direction,
+                                       decimal targetRate, decimal amount)
+        {
+            string baseCode = Validator.NormalizeCurrencyCode(baseCurrency);
+            string quoteCode = Validator.NormalizeCurrencyCode(quoteCurrency);
+            if (baseCode == quoteCode)
+            {
+                throw new ArgumentException("Base and quote currency must differ.");
+            }
+            if (direction != DirectionBuyBelow && direction != DirectionSellAbove)
+            {
+                throw new ArgumentException("Direction must be BuyBelow or SellAbove.", "direction");
+            }
+            if (targetRate <= 0m || amount <= 0m)
+            {
+                throw new ArgumentOutOfRangeException("targetRate", "Target rate and amount must be greater than zero.");
+            }
+
+            return Convert.ToInt32(DbHelper.ExecuteScalar(
+                "INSERT INTO dbo.TargetWatchers (UserId, BaseCurrency, QuoteCurrency, Direction, TargetRate, Amount, Status) " +
+                "VALUES (@UserId, @Base, @Quote, @Direction, @Rate, @Amount, 'Watching'); " +
+                "SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                DbHelper.Param("@UserId", userId),
+                DbHelper.Param("@Base", baseCode),
+                DbHelper.Param("@Quote", quoteCode),
+                DbHelper.Param("@Direction", direction),
+                DbHelper.RateParam("@Rate", Math.Round(targetRate, 6)),
+                DbHelper.AmountParam("@Amount", Math.Round(amount, 4))));
+        }
+
+        /// <summary>User's watchers with the current benchmark rate for each pair.</summary>
+        public DataTable GetTargetWatchers(int userId)
+        {
+            return DbHelper.ExecuteDataTable(
+                "SELECT t.WatcherId, t.BaseCurrency, t.QuoteCurrency, t.BaseCurrency + '/' + t.QuoteCurrency AS Pair, " +
+                "       t.Direction, t.TargetRate, t.Amount, t.Status, t.CreatedAt, " +
+                "       CAST(b.LastApiRateToBdt / q.LastApiRateToBdt AS DECIMAL(18,6)) AS CurrentRate " +
+                "FROM dbo.TargetWatchers t " +
+                "INNER JOIN dbo.Currencies b ON b.CurrencyCode = t.BaseCurrency " +
+                "INNER JOIN dbo.Currencies q ON q.CurrencyCode = t.QuoteCurrency " +
+                "WHERE t.UserId = @UserId ORDER BY t.CreatedAt DESC;",
+                DbHelper.Param("@UserId", userId));
+        }
+
+        public void CancelTargetWatcher(int watcherId, int userId)
+        {
+            int rows = DbHelper.ExecuteNonQuery(
+                "UPDATE dbo.TargetWatchers SET Status = 'Cancelled' " +
+                "WHERE WatcherId = @WatcherId AND UserId = @UserId AND Status = 'Watching';",
+                DbHelper.Param("@WatcherId", watcherId),
+                DbHelper.Param("@UserId", userId));
+            if (rows == 0)
+            {
+                throw new InvalidOperationException("Watcher #" + watcherId + " is not active or does not belong to you.");
+            }
+        }
+
+        /// <summary>
+        /// Marks the user's watchers whose target has been reached (by the cached live rate)
+        /// as Triggered and returns them.
+        /// </summary>
+        public DataTable CheckTargetWatchers(int userId)
+        {
+            return DbHelper.ExecuteDataTable(
+                "UPDATE t SET t.Status = 'Triggered' " +
+                "OUTPUT inserted.WatcherId, inserted.BaseCurrency, inserted.QuoteCurrency, inserted.Direction, " +
+                "       inserted.TargetRate, inserted.Amount, CAST(b.LastApiRateToBdt / q.LastApiRateToBdt AS DECIMAL(18,6)) AS CurrentRate " +
+                "FROM dbo.TargetWatchers t " +
+                "INNER JOIN dbo.Currencies b ON b.CurrencyCode = t.BaseCurrency " +
+                "INNER JOIN dbo.Currencies q ON q.CurrencyCode = t.QuoteCurrency " +
+                "WHERE t.UserId = @UserId AND t.Status = 'Watching' " +
+                "  AND ((t.Direction = 'BuyBelow'  AND b.LastApiRateToBdt / q.LastApiRateToBdt <= t.TargetRate) " +
+                "    OR (t.Direction = 'SellAbove' AND b.LastApiRateToBdt / q.LastApiRateToBdt >= t.TargetRate));",
+                DbHelper.Param("@UserId", userId));
+        }
+
+        // ---------------------------------------------------------------
+        // Helpers
+        // ---------------------------------------------------------------
+
+        private static MarketOrder LoadOrderForUpdate(SqlConnection conn, SqlTransaction tx, int orderId)
+        {
+            DataRow row = DbHelper.ExecuteDataRow(conn, tx,
+                "SELECT " + OrderColumns + " FROM dbo.MarketOrders o WITH (UPDLOCK, ROWLOCK) WHERE o.OrderId = @OrderId;",
+                DbHelper.Param("@OrderId", orderId));
+            if (row == null)
+            {
+                throw new InvalidOperationException("Order #" + orderId + " was not found.");
+            }
+            return MapOrder(row);
+        }
+
+        internal static decimal GetBenchmarkRate(SqlConnection conn, SqlTransaction tx, string baseCurrency, string quoteCurrency)
+        {
+            return CurrencyConverter.CrossRate(
+                GetRateToBdt(conn, tx, baseCurrency),
+                GetRateToBdt(conn, tx, quoteCurrency));
+        }
+
+        internal static decimal GetRateToBdt(SqlConnection conn, SqlTransaction tx, string currencyCode)
+        {
+            object value = DbHelper.ExecuteScalar(conn, tx,
+                "SELECT LastApiRateToBdt FROM dbo.Currencies WHERE CurrencyCode = @Code;",
+                DbHelper.Param("@Code", currencyCode));
+            if (value == null)
+            {
+                throw new InvalidOperationException("No exchange rate is available for " + currencyCode + ".");
+            }
+            return Convert.ToDecimal(value);
+        }
+
+        internal static void LoadSettings(SqlConnection conn, SqlTransaction tx, out decimal maxPriceBandPct, out decimal platformFeePct)
+        {
+            DataRow row = DbHelper.ExecuteDataRow(conn, tx,
+                "SELECT MaxPriceBandPct, PlatformFeePct FROM dbo.PlatformSettings WHERE SettingId = 1;");
+            if (row == null)
+            {
+                throw new InvalidOperationException("Platform settings are missing. Run setup.sql.");
+            }
+            maxPriceBandPct = DbHelper.GetDecimal(row, "MaxPriceBandPct");
+            platformFeePct = DbHelper.GetDecimal(row, "PlatformFeePct");
+        }
+
+        private static void RequireActiveUser(SqlConnection conn, SqlTransaction tx, int userId)
+        {
+            string status = Convert.ToString(DbHelper.ExecuteScalar(conn, tx,
+                "SELECT Status FROM dbo.Users WHERE UserId = @UserId;",
+                DbHelper.Param("@UserId", userId)));
+            if (status != User.StatusActive)
+            {
+                throw new UnauthorizedAccessException("Your account is not active and cannot trade.");
+            }
+        }
+
+        private static void RequireActiveCurrency(SqlConnection conn, SqlTransaction tx, string currencyCode)
+        {
+            if (DbHelper.ExecuteScalar(conn, tx,
+                    "SELECT 1 FROM dbo.Currencies WHERE CurrencyCode = @Code AND IsActive = 1;",
+                    DbHelper.Param("@Code", currencyCode)) == null)
+            {
+                throw new InvalidOperationException("Currency " + currencyCode + " is not available for trading.");
+            }
+        }
+
+        private static void RequireViewer(User viewer)
+        {
+            if (viewer == null)
+            {
+                throw new ArgumentNullException("viewer");
+            }
+        }
+
+        private static List<MarketOrder> MapOrders(DataTable table)
+        {
+            List<MarketOrder> orders = new List<MarketOrder>(table.Rows.Count);
+            foreach (DataRow row in table.Rows)
+            {
+                orders.Add(MapOrder(row));
+            }
+            return orders;
+        }
+
+        internal static MarketOrder MapOrder(DataRow row)
+        {
+            string creatorUsername = row.Table.Columns.Contains("CreatorUsername")
+                ? DbHelper.GetString(row, "CreatorUsername")
+                : null;
+
+            return MarketOrder.Create(
+                DbHelper.GetString(row, "OrderSide"),
+                DbHelper.GetInt(row, "OrderId"),
+                DbHelper.GetInt(row, "CreatorUserId"),
+                creatorUsername,
+                DbHelper.GetString(row, "BaseCurrency"),
+                DbHelper.GetString(row, "QuoteCurrency"),
+                DbHelper.GetDecimal(row, "TotalQuantity"),
+                DbHelper.GetDecimal(row, "RemainingQuantity"),
+                DbHelper.GetDecimal(row, "MinOrderLimit"),
+                DbHelper.GetDecimal(row, "MaxOrderLimit"),
+                DbHelper.GetDecimal(row, "OfferedRate"),
+                DbHelper.GetDecimal(row, "EscrowLockedAmount"),
+                DbHelper.GetString(row, "Status"),
+                DbHelper.GetDateTime(row, "CreatedAt"));
+        }
+    }
+}
