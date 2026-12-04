@@ -1,29 +1,40 @@
 using System;
-using System.Windows.Forms;
+using EdgeTrade.Data;
 using EdgeTrade.Models;
+using EdgeTrade.UserControls;
 using EdgeTrade.Utils;
 
 namespace EdgeTrade.Forms
 {
     /// <summary>
-    /// Placeholder Admin main window. Created polymorphically by Admin.CreateDashboard().
+    /// Admin console (created by <see cref="Admin.CreateDashboard"/>): platform dashboard,
+    /// deposit approvals, market configuration and user / ad moderation.
     /// </summary>
-    public partial class AdminShellForm : Form
+    public partial class AdminShellForm : ShellFormBase
     {
         private readonly Admin _admin;
 
+        /// <summary>Designer-only constructor.</summary>
+        public AdminShellForm()
+        {
+            InitializeComponent();
+        }
+
         public AdminShellForm(Admin admin)
+            : base(admin)
         {
             if (admin == null)
             {
                 throw new ArgumentNullException("admin");
             }
-
-            _admin = admin;
             InitializeComponent();
+            _admin = admin;
+            Text = "EdgeTrade — Admin console";
 
-            Text = "EdgeTrade — Admin: " + admin.Username;
-            lblWelcome.Text = "Welcome, " + admin.FullName + "  ·  Pricing currency: " + admin.BaseCurrency;
+            AddNav("dash", Theme.Glyph.Dashboard, "Platform dashboard", () => new AdminDashboardView());
+            AddNav("approvals", Theme.Glyph.Approve, "Deposit approvals", () => new ApprovalsView());
+            AddNav("config", Theme.Glyph.Sliders, "Market & fee config", () => new MarketConfigView());
+            AddNav("moderation", Theme.Glyph.Shield, "Users & ad moderation", () => new ModerationView());
         }
 
         public Admin CurrentAdmin
@@ -31,10 +42,31 @@ namespace EdgeTrade.Forms
             get { return _admin; }
         }
 
-        protected override void OnFormClosed(FormClosedEventArgs e)
+        protected override void OnLoad(EventArgs e)
         {
-            Session.Logout();
-            base.OnFormClosed(e);
+            base.OnLoad(e);
+            if (_admin != null)
+            {
+                Navigate("dash");
+            }
+        }
+
+        public override void RefreshChrome()
+        {
+            base.RefreshChrome();
+            if (_admin == null)
+            {
+                return;
+            }
+            try
+            {
+                int pending = Convert.ToInt32(DbHelper.ExecuteScalar("SELECT COUNT(*) FROM dbo.DepositRequests WHERE Status = 'Pending';"));
+                SetNavBadge("approvals", pending > 0 ? pending.ToString() : null, Theme.Sell);
+            }
+            catch (Exception)
+            {
+                SetNavBadge("approvals", null, Theme.Sell);
+            }
         }
     }
 }

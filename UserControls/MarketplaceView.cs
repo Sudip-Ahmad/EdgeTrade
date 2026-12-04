@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Globalization;
-using System.Text;
 using System.Windows.Forms;
+using EdgeTrade.Controls;
 using EdgeTrade.Data;
 using EdgeTrade.Forms;
 using EdgeTrade.Models;
@@ -12,311 +13,339 @@ using EdgeTrade.Utils;
 namespace EdgeTrade.UserControls
 {
     /// <summary>
-    /// P2P order book priced in the signed-in user's BaseCurrency. Shows the live API
-    /// benchmark ("1 TARGET = X BASE") above the Seller Rates (asks) and Buyer Rates
-    /// (bids) grids and a "vs. API %" spread on every listing.
+    /// Binance-style P2P marketplace: a Buy | Sell switch, currency tabs (popular chips plus a
+    /// searchable picker for all 60 currencies), an amount filter and one order book priced in the
+    /// user's BaseCurrency — sellers' ads on the Buy tab, buyers' ads on the Sell tab.
     /// </summary>
-    public partial class MarketplaceView : UserControl
+    public partial class MarketplaceView : ViewBase
     {
-        private const string AllCurrencies = "All currencies";
+        private const int TabBuy = 0;
+        private const int TabSell = 1;
 
         private readonly MarketOrderRepository _orders = new MarketOrderRepository();
-        private decimal _maxBandPct = 5.00m;
-        private bool _loadingCurrencies;
+        private readonly SegmentedSwitch _side;
+        private readonly ChipStrip _chips;
+        private readonly ThemedDropDown _more;
+        private readonly ThemedTextBox _amountFilter;
+        private readonly TextBlock _benchmark;
+        private readonly BadgeLabel _bandBadge;
+        private readonly BadgeLabel _countBadge;
+        private readonly ThemedGrid _grid;
+        private readonly TextBlock _gridTitle;
+        private Dictionary<int, MarketOrderRepository.AdvertiserStats> _stats = new Dictionary<int, MarketOrderRepository.AdvertiserStats>();
+        private List<MarketOrder> _book = new List<MarketOrder>();
+        private string _currency = "USD";
+        private decimal _bandPct = 5m;
+        private decimal _feePct = 0.5m;
 
         public MarketplaceView()
         {
             InitializeComponent();
+            Title = "P2P Marketplace";
 
-            Theme.StyleInput(cmbCurrency);
-            Theme.StylePrimaryButton(btnPostSell);
-            Theme.StylePrimaryButton(btnPostBid);
-            Theme.StyleSecondaryButton(btnRefresh);
-            btnPostSell.BackColor = Theme.AskGreen;
-            btnPostBid.BackColor = Theme.BidRed;
-            btnPostBid.ForeColor = Theme.Text;
+            _bandBadge = new BadgeLabel("±5.0% API band · 0.50% fee", Theme.Gold);
+            RoundedPanel header = Ui.HeaderCard("P2P Marketplace",
+                "Trade directly with other traders. Every ad is escrow-backed and priced within the live interbank band.",
+                _bandBadge,
+                Ui.Button("My ads", ButtonVariant.Secondary, Theme.Glyph.Orders, delegate { if (Shell != null) { Shell.Navigate("orders"); } }),
+                Ui.Button("Post ad", ButtonVariant.Primary, Theme.Glyph.Add, delegate { PostAd(); }));
 
-            Theme.StyleGrid(gridAsks);
-            Theme.StyleGrid(gridBids);
-            BuildColumns(gridAsks, true);
-            BuildColumns(gridBids, false);
+            // Filter card
+            _side = new SegmentedSwitch();
+            _side.SetItems(new[] { "Buy", "Sell" }, new[] { Theme.Buy, Theme.Sell });
+            _side.Width = Theme.S(210);
+            _side.SelectedIndexChanged += delegate { RenderBook(); ReloadBook(); };
+
+            _chips = new ChipStrip();
+            _chips.SelectedChanged += delegate { SelectCurrency(_chips.Selected); };
+
+            _more = new ThemedDropDown();
+            _more.Width = Theme.S(230);
+            _more.ShowSubText = true;
+            _more.Placeholder = "All currencies";
+            _more.SelectionChanged += delegate { SelectCurrency(_more.SelectedValue as string); };
+
+            RowPanel row1 = new RowPanel();
+            row1.CenterVertically = true;
+            row1.Gap = Theme.S(16);
+            row1.AddFixed(_side);
+            row1.Add(_chips, 1f);
+            row1.AddFixed(_more);
+            row1.RowHeight = Theme.S(42);
+
+            _amountFilter = new ThemedTextBox();
+            _amountFilter.Glyph = Theme.Glyph.Search;
+            _amountFilter.Mono = true;
+            _amountFilter.Placeholder = "Filter by amount";
+            _amountFilter.Width = Theme.S(250);
+            _amountFilter.TextChanged += delegate { RenderBook(); };
+
+            _benchmark = new TextBlock(string.Empty, Theme.Mono(9f), Theme.Lavender);
+            _benchmark.SingleLine = true;
+            FlatButton refresh = Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, delegate { Reload(); });
+
+            RowPanel row2 = new RowPanel();
+            row2.CenterVertically = true;
+            row2.Gap = Theme.S(16);
+            row2.AddFixed(_amountFilter);
+            row2.Add(_benchmark, 1f);
+            row2.AddFixed(refresh);
+            row2.RowHeight = Theme.S(40);
+
+            RoundedPanel filters = Ui.Card(row1, Ui.Divider(), row2);
+            Ui.CardStack(filters).Gap = Theme.S(14);
+
+            // Order book
+            _grid = new ThemedGrid();
+            _grid.RowTemplate.Height = Theme.S(60);
+            _grid.MaxVisibleRows = 9;
+            _grid.MinVisibleRows = 4;
+            _grid.AddColumn("advertiser", "Advertiser", 28, CellKind.Person, false);
+            _grid.AddColumn("price", "Price", 16, CellKind.MonoBold, false);
+            _grid.AddColumn("spread", "vs. API", 11, CellKind.Badge, false);
+            _grid.AddColumn("available", "Available / limits", 24, CellKind.TwoLine, false);
+            _grid.AddColumn("action", "Trade", 15, CellKind.Button, true);
+            _grid.ButtonClick += Grid_ButtonClick;
+
+            _countBadge = new BadgeLabel("0 ads", Theme.Violet);
+            RoundedPanel bookCard = Ui.GridCard("Order book", _countBadge, _grid);
+            _gridTitle = (TextBlock)((RowPanel)((StackPanel)bookCard.Controls[0]).Controls[0]).Controls[0];
+
+            Page.AddRange(header, filters, bookCard);
         }
 
-        private User Viewer
+        private bool BuyTab
         {
-            get { return Session.RequireUser(); }
+            get { return _side.SelectedIndex == TabBuy; }
         }
 
-        private string SelectedTarget
+        private string Pricing
         {
-            get
+            get { return CurrentUser.BaseCurrency; }
+        }
+
+        protected override void LoadData()
+        {
+            System.Data.DataRow settings = new AdminRepository().GetPlatformSettings();
+            if (settings != null)
             {
-                string item = cmbCurrency.SelectedItem as string;
-                return item == null || item == AllCurrencies ? null : item;
+                _bandPct = DbHelper.GetDecimal(settings, "MaxPriceBandPct");
+                _feePct = DbHelper.GetDecimal(settings, "PlatformFeePct");
             }
+            _bandBadge.Text = "±" + _bandPct.ToString("0.0#", CultureInfo.InvariantCulture) + "% API band · "
+                              + _feePct.ToString("0.00", CultureInfo.InvariantCulture) + "% fee";
+
+            string pricing = Pricing;
+            List<string> codes = CurrencyCatalog.ActiveCodes;
+            codes.Remove(pricing);
+            if (!codes.Contains(_currency))
+            {
+                _currency = codes.Count > 0 ? codes[0] : null;
+            }
+            _more.SetItems(Ui.CurrencyItems(codes, CurrencyCatalog.Names, null), _currency);
+            RenderChips();
+            ReloadBook();
         }
 
-        protected override void OnLoad(EventArgs e)
+        private void RenderChips()
         {
-            base.OnLoad(e);
-            if (DesignMode || Session.CurrentUser == null)
+            string pricing = Pricing;
+            List<KeyValuePair<string, string>> chips = new List<KeyValuePair<string, string>>();
+            List<string> shown = new List<string>();
+            foreach (string code in CurrencyCatalog.Popular)
+            {
+                if (code != pricing && CurrencyCatalog.IsKnown(code))
+                {
+                    shown.Add(code);
+                }
+            }
+            if (_currency != null && !shown.Contains(_currency))
+            {
+                shown.Insert(0, _currency);
+            }
+            foreach (string code in shown)
+            {
+                chips.Add(new KeyValuePair<string, string>(code, code));
+            }
+            _chips.SetChips(chips);
+            _chips.Selected = _currency;
+        }
+
+        private void SelectCurrency(string code)
+        {
+            if (string.IsNullOrEmpty(code) || code == _currency)
             {
                 return;
             }
-
-            LiveRateStore.RatesUpdated += LiveRateStore_RatesUpdated;
-            LoadCurrencies();
-            ReloadOrderBook();
+            _currency = code;
+            _more.SelectedValue = code;
+            RenderChips();
+            ReloadBook();
         }
 
-        protected override void OnHandleDestroyed(EventArgs e)
+        private void ReloadBook()
         {
-            LiveRateStore.RatesUpdated -= LiveRateStore_RatesUpdated;
-            base.OnHandleDestroyed(e);
-        }
-
-        protected override void OnVisibleChanged(EventArgs e)
-        {
-            base.OnVisibleChanged(e);
-            if (Visible && IsHandleCreated && !DesignMode && Session.CurrentUser != null)
+            if (_currency == null)
             {
-                ReloadOrderBook();
+                return;
             }
-        }
-
-        private void LiveRateStore_RatesUpdated(object sender, EventArgs e)
-        {
-            if (IsHandleCreated && !IsDisposed)
-            {
-                BeginInvoke(new Action(UpdateBenchmarksAndSpreads));
-            }
-        }
-
-        // ---------------------------------------------------------------
-        // Data loading
-        // ---------------------------------------------------------------
-
-        private void LoadCurrencies()
-        {
-            _loadingCurrencies = true;
             try
             {
-                string previous = cmbCurrency.SelectedItem as string;
-                string baseCurrency = Viewer.BaseCurrency;
-
-                List<string> codes = new List<string>(LiveRateStore.Rates.Keys);
-                codes.Remove(baseCurrency);
-                codes.Sort(StringComparer.Ordinal);
-
-                cmbCurrency.Items.Clear();
-                cmbCurrency.Items.Add(AllCurrencies);
-                foreach (string code in codes)
-                {
-                    cmbCurrency.Items.Add(code);
-                }
-
-                string preferred = previous != null && cmbCurrency.Items.Contains(previous) ? previous
-                    : codes.Contains("USD") ? "USD"
-                    : codes.Count > 0 ? codes[0] : AllCurrencies;
-                cmbCurrency.SelectedItem = preferred;
-            }
-            finally
-            {
-                _loadingCurrencies = false;
-            }
-        }
-
-        private void ReloadOrderBook()
-        {
-            try
-            {
-                Cursor = Cursors.WaitCursor;
-                _maxBandPct = _orders.GetMaxPriceBandPct();
-
-                User viewer = Viewer;
-                string target = SelectedTarget;
-                FillGrid(gridAsks, _orders.GetSellOffers(viewer, target), viewer.UserId);
-                FillGrid(gridBids, _orders.GetBuyBids(viewer, target), viewer.UserId);
-
-                lblPricedIn.Text = "Prices in " + viewer.BaseCurrency + "  ·  "
-                                   + gridAsks.Rows.Count + " asks, " + gridBids.Rows.Count + " bids";
-                lblPricedIn.ForeColor = Theme.Muted;
+                _stats = _orders.GetAdvertiserStats();
+                _book = BuyTab ? _orders.GetSellOffers(CurrentUser, _currency) : _orders.GetBuyBids(CurrentUser, _currency);
             }
             catch (Exception ex)
             {
-                lblPricedIn.Text = "Could not load the order book: " + ex.Message;
-                lblPricedIn.ForeColor = Theme.BidRed;
+                _book = new List<MarketOrder>();
+                Toast("Could not load the order book: " + ex.Message, ToastKind.Error);
             }
-            finally
-            {
-                Cursor = Cursors.Default;
-            }
-
-            UpdateBenchmarksAndSpreads();
+            RenderBook();
         }
 
-        private static void FillGrid(DataGridView grid, List<MarketOrder> orders, int viewerId)
+        private void RenderBook()
         {
-            grid.SuspendLayout();
-            grid.Rows.Clear();
-            foreach (MarketOrder order in orders)
+            string pricing = Pricing;
+            decimal bench = _currency == null ? 0m : LiveRateStore.GetCrossRate(_currency, pricing);
+            _benchmark.Text = bench > 0m
+                ? "API benchmark  1 " + _currency + " = " + Ui.Rate(bench) + " " + pricing + "   ·   band "
+                  + Ui.Rate(PriceBandViolationException.CalculateLowerBound(bench, _bandPct)) + " – "
+                  + Ui.Rate(PriceBandViolationException.CalculateUpperBound(bench, _bandPct)) + "   ·   " + Ui.RateStatus()
+                : "No live rate for " + _currency;
+
+            _gridTitle.Text = BuyTab
+                ? "Sellers offering " + _currency + "  ·  priced in " + pricing + ", cheapest first"
+                : "Buyers wanting " + _currency + "  ·  priced in " + pricing + ", best price first";
+            _grid.EmptyText = BuyTab
+                ? "No one is selling " + _currency + " for " + pricing + " right now. Post a sell ad to make the market."
+                : "No one is buying " + _currency + " with " + pricing + " right now. Post a buy ad to make the market.";
+
+            decimal filter;
+            bool hasFilter = _amountFilter.TryGetDecimal(out filter);
+            int viewer = CurrentUser.UserId;
+
+            _grid.SuspendLayout();
+            _grid.Rows.Clear();
+            int count = 0;
+            foreach (MarketOrder order in _book)
             {
-                string trader = order.CreatorUsername + (order.CreatorUserId == viewerId ? " (you)" : string.Empty);
-                int index = grid.Rows.Add(
-                    trader,
-                    order.BaseCurrency,
-                    CurrencyConverter.FormatRate(order.OfferedRate) + " " + order.QuoteCurrency,
-                    string.Empty,
-                    CurrencyConverter.FormatAmount(order.RemainingQuantity, order.BaseCurrency),
-                    order.EffectiveMinFill.ToString("#,##0.##", CultureInfo.InvariantCulture) + " – "
-                        + order.EffectiveMaxFill.ToString("#,##0.##", CultureInfo.InvariantCulture));
-                grid.Rows[index].Tag = order;
+                if (hasFilter && (filter < order.EffectiveMinFill || filter > order.EffectiveMaxFill))
+                {
+                    continue;
+                }
+                MarketOrderRepository.AdvertiserStats stats;
+                _stats.TryGetValue(order.CreatorUserId, out stats);
+                bool mine = order.CreatorUserId == viewer;
+                string name = stats == null ? order.CreatorUsername : stats.FullName;
+                string detail = stats == null ? "@" + order.CreatorUsername
+                    : stats.TradeCount + " trades · " + stats.CompletionPct.ToString("0.#", CultureInfo.InvariantCulture) + "% completion";
+
+                decimal spread = bench > 0m ? CurrencyConverter.DeviationPercent(order.OfferedRate, bench) : 0m;
+                Color spreadColor = SpreadColor(spread);
+
+                GridButton action = mine
+                    ? new GridButton("Cancel", ButtonVariant.Danger, "cancel")
+                    : new GridButton((BuyTab ? "Buy " : "Sell ") + _currency, BuyTab ? ButtonVariant.Buy : ButtonVariant.Sell, "trade");
+
+                int index = _grid.AddRow(order,
+                    new GridPerson(name, detail, mine ? "YOU" : null),
+                    Ui.Rate(order.OfferedRate) + " " + order.QuoteCurrency,
+                    new GridBadge(Ui.Pct(spread), spreadColor),
+                    new GridTwoLine(Ui.Money(order.RemainingQuantity, order.BaseCurrency),
+                        "Limit " + Ui.Amount(order.EffectiveMinFill) + " – " + Ui.Amount(order.EffectiveMaxFill) + " " + order.BaseCurrency, Color.Empty),
+                    action);
+                _grid.Rows[index].Cells["price"].Style.ForeColor = BuyTab ? Theme.Buy : Theme.Sell;
+                count++;
             }
-            grid.ResumeLayout();
+            _grid.ResumeLayout();
+            _countBadge.Text = count + (count == 1 ? " ad" : " ads");
+            _countBadge.BadgeColor = BuyTab ? Theme.Buy : Theme.Sell;
+            Page.PerformLayout();
+            ScrollHost.LayoutContent();
         }
 
-        // ---------------------------------------------------------------
-        // Live benchmark + spreads
-        // ---------------------------------------------------------------
-
-        private void UpdateBenchmarksAndSpreads()
+        private Color SpreadColor(decimal spread)
         {
-            if (IsDisposed || Session.CurrentUser == null)
+            // For buyers a low ask is good; for sellers a high bid is good.
+            decimal adverse = BuyTab ? spread : -spread;
+            if (adverse <= 0.5m)
+            {
+                return Theme.Buy;
+            }
+            return adverse <= _bandPct / 2m ? Theme.Gold : Theme.Sell;
+        }
+
+        public override void OnRatesUpdated()
+        {
+            if (Visible)
+            {
+                RenderBook();
+            }
+        }
+
+        private void Grid_ButtonClick(object sender, GridButtonEventArgs e)
+        {
+            MarketOrder order = e.RowTag as MarketOrder;
+            if (order == null)
             {
                 return;
             }
-
-            string benchmark = BuildBenchmarkText();
-            lblAsksBenchmark.Text = benchmark;
-            lblBidsBenchmark.Text = benchmark;
-            lblAsksBenchmark.ForeColor = LiveRateStore.IsLiveApiConnected ? Theme.Text : Theme.Amber;
-            lblBidsBenchmark.ForeColor = lblAsksBenchmark.ForeColor;
-
-            UpdateSpreads(gridAsks);
-            UpdateSpreads(gridBids);
-        }
-
-        /// <summary>"API benchmark (LIVE 12:00:01): 1 USD = 122.45 BDT · allowed ±5.00%: 116.33 – 128.57".</summary>
-        private string BuildBenchmarkText()
-        {
-            string baseCurrency = Viewer.BaseCurrency;
-            string source = LiveRateStore.IsLiveApiConnected
-                ? "LIVE " + LiveRateStore.LastUpdated.ToString("HH:mm:ss")
-                : "OFFLINE CACHE";
-            string target = SelectedTarget;
-
-            if (target != null)
+            if (e.Command == "cancel")
             {
-                decimal rate = LiveRateStore.GetCrossRate(target, baseCurrency);
-                if (rate <= 0m)
-                {
-                    return "API benchmark unavailable for " + target + "/" + baseCurrency;
-                }
-                return "API benchmark (" + source + "):  1 " + target + " = " + CurrencyConverter.FormatRate(rate) + " " + baseCurrency
-                       + "   ·   allowed ±" + _maxBandPct.ToString("0.00", CultureInfo.InvariantCulture) + "%:  "
-                       + CurrencyConverter.FormatRate(PriceBandViolationException.CalculateLowerBound(rate, _maxBandPct)) + " – "
-                       + CurrencyConverter.FormatRate(PriceBandViolationException.CalculateUpperBound(rate, _maxBandPct));
+                CancelOwn(order);
+                return;
             }
 
-            StringBuilder text = new StringBuilder("API benchmarks (" + source + "):  ");
-            bool first = true;
-            foreach (object item in cmbCurrency.Items)
+            MarketOrderRepository.AdvertiserStats stats;
+            _stats.TryGetValue(order.CreatorUserId, out stats);
+            using (TakeOrderModalBase modal = BuyTab ? (TakeOrderModalBase)new BuyFromSellerModal(order, stats) : new SellToBuyerModal(order, stats))
             {
-                string code = item as string;
-                if (code == null || code == AllCurrencies)
+                if (modal.ShowModal(FindForm()) != DialogResult.OK)
                 {
-                    continue;
+                    return;
                 }
-                decimal rate = LiveRateStore.GetCrossRate(code, baseCurrency);
-                if (rate <= 0m)
+                Toast((BuyTab ? "Purchase complete — " : "Sale complete — ") + "trade T-" + modal.TradeId.ToString("00000") + " settled.", ToastKind.Success);
+                using (ReceiptModal receipt = ReceiptModal.ForTrade(modal.TradeId, CurrentUser.UserId))
                 {
-                    continue;
+                    if (receipt != null)
+                    {
+                        receipt.ShowModal(FindForm());
+                    }
                 }
-                if (!first)
-                {
-                    text.Append("   ·   ");
-                }
-                text.Append("1 " + code + " = " + CurrencyConverter.FormatRate(rate) + " " + baseCurrency);
-                first = false;
             }
-            return text.ToString();
+            NotifyDataChanged();
         }
 
-        private void UpdateSpreads(DataGridView grid)
+        private void CancelOwn(MarketOrder order)
         {
-            foreach (DataGridViewRow row in grid.Rows)
+            string escrow = order.OrderSide == MarketOrder.SideSellOffer
+                ? Ui.Money(order.EscrowLockedAmount, order.BaseCurrency)
+                : Ui.Money(order.EscrowLockedAmount, order.QuoteCurrency);
+            if (!ConfirmModal.Ask(FindForm(), "Cancel ad #" + order.OrderId,
+                    "Cancel your " + order.PairSymbol + " ad? " + escrow + " will be released from escrow back to your Available balance.",
+                    "Cancel ad", ButtonVariant.Danger))
             {
-                MarketOrder order = row.Tag as MarketOrder;
-                if (order == null)
-                {
-                    continue;
-                }
-
-                DataGridViewCell cell = row.Cells["colSpread"];
-                decimal benchmark = LiveRateStore.GetCrossRate(order.BaseCurrency, order.QuoteCurrency);
-                if (benchmark <= 0m)
-                {
-                    cell.Value = "n/a";
-                    cell.Style.ForeColor = Theme.Muted;
-                    continue;
-                }
-
-                decimal spread = CurrencyConverter.DeviationPercent(order.OfferedRate, benchmark);
-                cell.Value = spread.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture) + "%";
-                cell.Style.ForeColor = Theme.SpreadColor(spread, _maxBandPct);
-                cell.ToolTipText = "Live API: 1 " + order.BaseCurrency + " = " + CurrencyConverter.FormatRate(benchmark)
-                                   + " " + order.QuoteCurrency;
+                return;
+            }
+            try
+            {
+                _orders.CancelOrder(order.OrderId, CurrentUser.UserId);
+                Toast("Ad #" + order.OrderId + " cancelled — " + escrow + " released.", ToastKind.Success);
+                NotifyDataChanged();
+            }
+            catch (Exception ex)
+            {
+                Toast(ex.Message, ToastKind.Error);
             }
         }
 
-        private static void BuildColumns(DataGridView grid, bool asks)
+        private void PostAd()
         {
-            Theme.AddTextColumn(grid, "colTrader", asks ? "Seller" : "Buyer", 22, false);
-            Theme.AddTextColumn(grid, "colCurrency", "Currency", 12, false);
-            DataGridViewTextBoxColumn rate = Theme.AddTextColumn(grid, "colRate", "Rate", 18, true);
-            rate.DefaultCellStyle.ForeColor = asks ? Theme.AskGreen : Theme.BidRed;
-            rate.DefaultCellStyle.Font = Theme.BoldFont;
-            Theme.AddTextColumn(grid, "colSpread", "vs. API %", 12, true);
-            Theme.AddTextColumn(grid, "colAvailable", "Available", 18, true);
-            Theme.AddTextColumn(grid, "colLimits", "Limits", 18, true);
-        }
-
-        // ---------------------------------------------------------------
-        // Events
-        // ---------------------------------------------------------------
-
-        private void cmbCurrency_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (!_loadingCurrencies)
+            using (PostAdModal modal = new PostAdModal(!BuyTab, _currency))
             {
-                ReloadOrderBook();
-            }
-        }
-
-        private void btnRefresh_Click(object sender, EventArgs e)
-        {
-            LoadCurrencies();
-            ReloadOrderBook();
-        }
-
-        private void btnPostSell_Click(object sender, EventArgs e)
-        {
-            using (CreateSellModal modal = new CreateSellModal(SelectedTarget))
-            {
-                if (modal.ShowDialog(FindForm()) == DialogResult.OK)
+                if (modal.ShowModal(FindForm()) == DialogResult.OK)
                 {
-                    ReloadOrderBook();
-                }
-            }
-        }
-
-        private void btnPostBid_Click(object sender, EventArgs e)
-        {
-            using (CreateBuyBidModal modal = new CreateBuyBidModal(SelectedTarget))
-            {
-                if (modal.ShowDialog(FindForm()) == DialogResult.OK)
-                {
-                    ReloadOrderBook();
+                    Toast("Ad #" + modal.PostedOrderId + " is live and its funds are locked in escrow.", ToastKind.Success);
+                    NotifyDataChanged();
                 }
             }
         }

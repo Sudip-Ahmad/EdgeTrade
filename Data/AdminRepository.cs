@@ -31,6 +31,17 @@ namespace EdgeTrade.Data
                 "  (SELECT TotalEarnedFeesBdt FROM dbo.PlatformSettings WHERE SettingId = 1) AS TotalEarnedFeesBdt;");
         }
 
+        /// <summary>Most traded corridors: Pair, Trades, VolumeBdt, LastTrade.</summary>
+        public DataTable GetTopCorridors(int top)
+        {
+            return DbHelper.ExecuteDataTable(
+                "SELECT TOP (@Top) t.BaseCurrency + '/' + t.QuoteCurrency AS Pair, COUNT(*) AS Trades, " +
+                "       CAST(SUM(t.QuoteTotalAmount * q.LastApiRateToBdt) AS DECIMAL(18,2)) AS VolumeBdt, MAX(t.ExecutedAt) AS LastTrade " +
+                "FROM dbo.Trades t INNER JOIN dbo.Currencies q ON q.CurrencyCode = t.QuoteCurrency " +
+                "GROUP BY t.BaseCurrency, t.QuoteCurrency ORDER BY VolumeBdt DESC;",
+                DbHelper.Param("@Top", Math.Max(1, top)));
+        }
+
         // ---------------------------------------------------------------
         // Deposit approvals
         // ---------------------------------------------------------------
@@ -68,6 +79,11 @@ namespace EdgeTrade.Data
                     DbHelper.GetInt(request, "UserId"),
                     DbHelper.GetString(request, "CurrencyCode"),
                     DbHelper.GetDecimal(request, "Amount"));
+                AuditRepository.Log(conn, tx,
+                    "Approved deposit " + DbHelper.GetString(request, "ReferenceNo") + ": credited "
+                    + CurrencyConverter.FormatAmount(DbHelper.GetDecimal(request, "Amount"), DbHelper.GetString(request, "CurrencyCode"))
+                    + " to " + DbHelper.GetString(request, "Username"),
+                    AuditRepository.LevelSuccess);
             });
         }
 
@@ -75,16 +91,21 @@ namespace EdgeTrade.Data
         {
             DbHelper.RunInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
             {
-                LoadPendingRequest(conn, tx, requestId);
+                DataRow request = LoadPendingRequest(conn, tx, requestId);
                 MarkReviewed(conn, tx, requestId, "Rejected", adminUserId, adminNote);
+                AuditRepository.Log(conn, tx,
+                    "Rejected deposit " + DbHelper.GetString(request, "ReferenceNo") + " for " + DbHelper.GetString(request, "Username")
+                    + (string.IsNullOrWhiteSpace(adminNote) ? string.Empty : " (" + adminNote.Trim() + ")"),
+                    AuditRepository.LevelError);
             });
         }
 
         private static DataRow LoadPendingRequest(SqlConnection conn, SqlTransaction tx, int requestId)
         {
             DataRow request = DbHelper.ExecuteDataRow(conn, tx,
-                "SELECT RequestId, UserId, CurrencyCode, Amount, Status " +
-                "FROM dbo.DepositRequests WITH (UPDLOCK, ROWLOCK) WHERE RequestId = @RequestId;",
+                "SELECT d.RequestId, d.UserId, d.CurrencyCode, d.Amount, d.Status, d.ReferenceNo, u.Username " +
+                "FROM dbo.DepositRequests d WITH (UPDLOCK, ROWLOCK) INNER JOIN dbo.Users u ON u.UserId = d.UserId " +
+                "WHERE d.RequestId = @RequestId;",
                 DbHelper.Param("@RequestId", requestId));
             if (request == null)
             {
@@ -141,6 +162,9 @@ namespace EdgeTrade.Data
                 DbHelper.DecimalParam("@Band", Math.Round(maxPriceBandPct, 2), 5, 2),
                 DbHelper.DecimalParam("@Fee", Math.Round(platformFeePct, 2), 5, 2),
                 DbHelper.DecimalParam("@Limit", Math.Round(dailyLimitBdt, 2), 18, 2));
+            AuditRepository.Log(
+                "Updated market config: price band ±" + maxPriceBandPct.ToString("0.0#") + "%, platform fee "
+                + platformFeePct.ToString("0.00") + "%", AuditRepository.LevelWarning);
         }
 
         public DataTable GetAllCurrencies()
@@ -189,6 +213,15 @@ namespace EdgeTrade.Data
                     "SELECT u.UserId, @Code, 0, 0 FROM dbo.Users u " +
                     "WHERE NOT EXISTS (SELECT 1 FROM dbo.Wallets w WHERE w.UserId = u.UserId AND w.CurrencyCode = @Code);",
                     DbHelper.Param("@Code", code));
+
+                DbHelper.ExecuteNonQuery(conn, tx,
+                    "INSERT INTO dbo.CurrencyRateHistory (CurrencyCode, RateDate, RateToBdt) VALUES (@Code, CAST(GETDATE() AS DATE), @Rate);",
+                    DbHelper.Param("@Code", code),
+                    DbHelper.RateParam("@Rate", Math.Round(rateToBdt, 6)));
+
+                AuditRepository.Log(conn, tx,
+                    "Added currency corridor " + code + " (" + currencyName.Trim() + ") @ " + CurrencyConverter.FormatRate(rateToBdt) + " BDT",
+                    AuditRepository.LevelSuccess);
             });
         }
 
@@ -224,6 +257,19 @@ namespace EdgeTrade.Data
                 {
                     throw new InvalidOperationException("Currency " + code + " was not found.");
                 }
+
+                if (isActive)
+                {
+                    // Re-enabled currencies need a wallet for users who registered while it was off.
+                    DbHelper.ExecuteNonQuery(conn, tx,
+                        "INSERT INTO dbo.Wallets (UserId, CurrencyCode, AvailableBalance, EscrowLockedBalance) " +
+                        "SELECT u.UserId, @Code, 0, 0 FROM dbo.Users u " +
+                        "WHERE NOT EXISTS (SELECT 1 FROM dbo.Wallets w WHERE w.UserId = u.UserId AND w.CurrencyCode = @Code);",
+                        DbHelper.Param("@Code", code));
+                }
+
+                AuditRepository.Log(conn, tx, (isActive ? "Enabled " : "Disabled ") + code + " for trading",
+                    isActive ? AuditRepository.LevelSuccess : AuditRepository.LevelWarning);
             });
         }
 
@@ -250,7 +296,10 @@ namespace EdgeTrade.Data
                 "SELECT u.UserId, u.FullName, u.Username, u.Email, u.Phone, u.Role, u.Status, u.BaseCurrency, u.CreatedAt, " +
                 "       (SELECT COUNT(*) FROM dbo.MarketOrders o WHERE o.CreatorUserId = u.UserId " +
                 "          AND o.Status IN ('Open', 'PartiallyFilled')) AS OpenOrders, " +
-                "       (SELECT COUNT(*) FROM dbo.Trades t WHERE t.BuyerUserId = u.UserId OR t.SellerUserId = u.UserId) AS TradeCount " +
+                "       (SELECT COUNT(*) FROM dbo.Trades t WHERE t.BuyerUserId = u.UserId OR t.SellerUserId = u.UserId) AS TradeCount, " +
+                "       (SELECT CAST(ISNULL(SUM((w.AvailableBalance + w.EscrowLockedBalance) * c.LastApiRateToBdt), 0) AS DECIMAL(18,2)) " +
+                "          FROM dbo.Wallets w INNER JOIN dbo.Currencies c ON c.CurrencyCode = w.CurrencyCode " +
+                "          WHERE w.UserId = u.UserId) AS PortfolioBdt " +
                 "FROM dbo.Users u ORDER BY u.Role, u.Username;");
         }
 
@@ -274,12 +323,20 @@ namespace EdgeTrade.Data
             {
                 throw new InvalidOperationException("Trader #" + userId + " was not found.");
             }
+
+            string username = Convert.ToString(DbHelper.ExecuteScalar(
+                "SELECT Username FROM dbo.Users WHERE UserId = @UserId;", DbHelper.Param("@UserId", userId)));
+            AuditRepository.Log(
+                (status == User.StatusSuspended ? "Froze account @" : status == User.StatusActive ? "Reactivated account @" : "Set account to pending: @")
+                + username, status == User.StatusSuspended ? AuditRepository.LevelError : AuditRepository.LevelSuccess);
         }
 
         public DataTable GetAllActiveOrders()
         {
             return DbHelper.ExecuteDataTable(
-                "SELECT o.OrderId, u.Username AS Creator, o.OrderSide, o.BaseCurrency + '/' + o.QuoteCurrency AS Pair, " +
+                "SELECT o.OrderId, u.Username AS Creator, u.FullName AS CreatorName, o.OrderSide, o.BaseCurrency, o.QuoteCurrency, " +
+                "       o.BaseCurrency + '/' + o.QuoteCurrency AS Pair, " +
+                "       CASE WHEN o.OrderSide = 'SellOffer' THEN o.BaseCurrency ELSE o.QuoteCurrency END AS EscrowCurrency, " +
                 "       o.TotalQuantity, o.RemainingQuantity, o.OfferedRate, " +
                 "       CAST(b.LastApiRateToBdt / q.LastApiRateToBdt AS DECIMAL(18,6)) AS BenchmarkRate, " +
                 "       o.EscrowLockedAmount, o.Status, o.CreatedAt " +
