@@ -38,6 +38,10 @@ namespace EdgeTrade.UserControls
         public WalletsView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "Wallets";
 
             RoundedPanel header = Ui.HeaderCard("Wallets",

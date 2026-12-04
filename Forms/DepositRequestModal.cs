@@ -27,6 +27,10 @@ namespace EdgeTrade.Forms
         public DepositRequestModal(string currency)
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             SetTitle("Request a deposit", Theme.Glyph.Deposit, Theme.Gold);
 
             _currency = new ThemedDropDown();

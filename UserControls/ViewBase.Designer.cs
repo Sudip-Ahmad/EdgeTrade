@@ -26,7 +26,10 @@ namespace EdgeTrade.UserControls
         /// Required method for Designer support - do not modify
         /// the contents of this method with the code editor.
         /// </summary>
-        /// <remarks>The layout is built in code (DPI-scaled, themed controls); see the .cs file.</remarks>
+        /// <remarks>
+        /// Static design-time preview (controls named "designer..."). At runtime
+        /// DesignerPreview.Begin removes it and the real UI is built in code.
+        /// </remarks>
         private void InitializeComponent()
         {
             this.SuspendLayout();
@@ -38,5 +41,6 @@ namespace EdgeTrade.UserControls
         }
 
         #endregion
+
     }
 }

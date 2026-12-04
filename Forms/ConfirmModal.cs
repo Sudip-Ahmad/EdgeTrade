@@ -17,6 +17,10 @@ namespace EdgeTrade.Forms
         public ConfirmModal(string title, string message, string confirmText, ButtonVariant confirmVariant)
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Width = Theme.S(460);
             Color accent = confirmVariant == ButtonVariant.Danger || confirmVariant == ButtonVariant.Sell ? Theme.Sell : Theme.Violet;
             SetTitle(title, confirmVariant == ButtonVariant.Danger ? Theme.Glyph.Warning : Theme.Glyph.Info, accent);

@@ -29,6 +29,10 @@ namespace EdgeTrade.Forms
         public WithdrawModal(string currency)
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             SetTitle("Withdraw funds", Theme.Glyph.Withdraw, Theme.Lavender);
 
             _currency = new ThemedDropDown();

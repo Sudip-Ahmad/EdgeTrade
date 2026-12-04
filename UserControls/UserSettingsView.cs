@@ -28,6 +28,10 @@ namespace EdgeTrade.UserControls
         public UserSettingsView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "Settings";
 
             RoundedPanel header = Ui.HeaderCard("Settings", "Manage your profile, the currency the marketplace is priced in, and your password.", null);

@@ -41,6 +41,10 @@ namespace EdgeTrade.UserControls
         public MarketplaceView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "P2P Marketplace";
 
             _bandBadge = new BadgeLabel("±5.0% API band · 0.50% fee", Theme.Gold);

@@ -1,4 +1,5 @@
 using EdgeTrade.Data;
+using EdgeTrade.Utils;
 using EdgeTrade.Models;
 
 namespace EdgeTrade.Forms
@@ -10,12 +11,20 @@ namespace EdgeTrade.Forms
         public SellToBuyerModal()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
         }
 
         public SellToBuyerModal(MarketOrder order, MarketOrderRepository.AdvertiserStats maker)
             : base(order, maker, false)
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
         }
     }
 }

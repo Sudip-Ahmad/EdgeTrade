@@ -43,6 +43,10 @@ namespace EdgeTrade.UserControls
         public AnalyticsView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "Analytics";
 
             RoundedPanel header = Ui.HeaderCard("Market analytics",

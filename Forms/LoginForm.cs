@@ -38,6 +38,10 @@ namespace EdgeTrade.Forms
         public LoginForm()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             AutoScaleMode = AutoScaleMode.None;
             Font = Theme.BodyFont;
             Text = "EdgeTrade — Sign in";

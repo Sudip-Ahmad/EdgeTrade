@@ -36,11 +36,19 @@ namespace EdgeTrade.Forms
         public TakeOrderModalBase()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
         }
 
         protected TakeOrderModalBase(MarketOrder order, MarketOrderRepository.AdvertiserStats maker, bool buying)
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             _order = order;
             _buying = buying;
             Width = Theme.S(520);

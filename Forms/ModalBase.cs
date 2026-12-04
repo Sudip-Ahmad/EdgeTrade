@@ -25,7 +25,14 @@ namespace EdgeTrade.Forms
         public ModalBase()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             AutoScaleMode = AutoScaleMode.None;
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
             Font = Theme.BodyFont;
             BackColor = Theme.Panel;
             ForeColor = Theme.Text;
