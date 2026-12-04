@@ -125,5 +125,10 @@ namespace EdgeTrade.Forms
         {
             Submit();
         }
+
+        private void btnCancel_Click(object sender, EventArgs e)
+        {
+            CancelDialog();
+        }
     }
 }

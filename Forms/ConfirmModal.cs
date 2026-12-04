@@ -47,5 +47,10 @@ namespace EdgeTrade.Forms
             DialogResult = DialogResult.OK;
             Close();
         }
+
+        private void btnCancel_Click(object sender, EventArgs e)
+        {
+            CancelDialog();
+        }
     }
 }

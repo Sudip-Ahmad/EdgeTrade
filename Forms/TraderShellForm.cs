@@ -128,5 +128,19 @@ namespace EdgeTrade.Forms
             System.Media.SystemSounds.Asterisk.Play();
             RefreshAllViews();
         }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnRefresh_Click(object sender, EventArgs e)
+        {
+            RefreshRates();
+        }
+
+        private void btnSignOut_Click(object sender, EventArgs e)
+        {
+            SignOut();
+        }
     }
 }

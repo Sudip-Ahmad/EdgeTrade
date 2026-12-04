@@ -76,5 +76,19 @@ namespace EdgeTrade.Forms
                 SetNavBadge("approvals", null, Theme.Sell);
             }
         }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnRefresh_Click(object sender, EventArgs e)
+        {
+            RefreshRates();
+        }
+
+        private void btnSignOut_Click(object sender, EventArgs e)
+        {
+            SignOut();
+        }
     }
 }
