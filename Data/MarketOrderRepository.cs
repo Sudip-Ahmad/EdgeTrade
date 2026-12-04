@@ -127,10 +127,21 @@ namespace EdgeTrade.Data
         /// <summary>Throws <see cref="PriceBandViolationException"/> when |offered − benchmark| exceeds the band.</summary>
         public static void ValidatePriceBand(decimal offeredRate, decimal benchmarkRate, decimal maxBandPct)
         {
+            ValidatePriceBand(offeredRate, benchmarkRate, maxBandPct, null, null);
+        }
+
+        /// <summary>
+        /// Same check, with the pair in the message: the exception states the exact
+        /// allowed min/max rate range in <paramref name="quoteCurrency"/>.
+        /// </summary>
+        public static void ValidatePriceBand(decimal offeredRate, decimal benchmarkRate, decimal maxBandPct,
+                                             string baseCurrency, string quoteCurrency)
+        {
             decimal deviation = CurrencyConverter.DeviationPercent(offeredRate, benchmarkRate);
             if (Math.Abs(deviation) > maxBandPct)
             {
-                throw new PriceBandViolationException(offeredRate, benchmarkRate, deviation, maxBandPct);
+                throw new PriceBandViolationException(offeredRate, benchmarkRate, deviation, maxBandPct,
+                    baseCurrency, quoteCurrency);
             }
         }
 
@@ -203,7 +214,8 @@ namespace EdgeTrade.Data
                 decimal band;
                 decimal fee;
                 LoadSettings(conn, tx, out band, out fee);
-                ValidatePriceBand(rate, GetBenchmarkRate(conn, tx, baseCode, quoteCode), band);
+                // Benchmark = latest live API rate persisted in dbo.Currencies by LiveApiRateService.
+                ValidatePriceBand(rate, GetBenchmarkRate(conn, tx, baseCode, quoteCode), band, baseCode, quoteCode);
 
                 WalletRepository.EnsureWallet(conn, tx, userId, draft.EscrowCurrency);
                 WalletRepository.LockEscrow(conn, tx, userId, draft.EscrowCurrency, escrow);
@@ -291,7 +303,8 @@ namespace EdgeTrade.Data
                 decimal maxBandPct;
                 decimal feePct;
                 LoadSettings(conn, tx, out maxBandPct, out feePct);
-                ValidatePriceBand(order.OfferedRate, GetBenchmarkRate(conn, tx, order.BaseCurrency, order.QuoteCurrency), maxBandPct);
+                ValidatePriceBand(order.OfferedRate, GetBenchmarkRate(conn, tx, order.BaseCurrency, order.QuoteCurrency),
+                    maxBandPct, order.BaseCurrency, order.QuoteCurrency);
 
                 decimal quoteTotal = order.CalculateQuoteTotal(qty);
                 decimal fee = Math.Round(quoteTotal * feePct / 100m, 4, MidpointRounding.AwayFromZero);
@@ -452,6 +465,69 @@ namespace EdgeTrade.Data
                 "  AND ((t.Direction = 'BuyBelow'  AND b.LastApiRateToBdt / q.LastApiRateToBdt <= t.TargetRate) " +
                 "    OR (t.Direction = 'SellAbove' AND b.LastApiRateToBdt / q.LastApiRateToBdt >= t.TargetRate));",
                 DbHelper.Param("@UserId", userId));
+        }
+
+        /// <summary>
+        /// Checks the user's 'Watching' rows against in-memory live rates (BDT per unit).
+        /// Each watcher whose live cross rate (BaseRateToBdt / QuoteRateToBdt) has hit its
+        /// BuyBelow / SellAbove target is marked 'Triggered' and returned.
+        /// Columns: WatcherId, BaseCurrency, QuoteCurrency, Direction, TargetRate, Amount, CurrentRate.
+        /// </summary>
+        public DataTable CheckTargetWatchers(int userId, IDictionary<string, decimal> liveRatesToBdt)
+        {
+            DataTable triggered = new DataTable("TriggeredWatchers");
+            triggered.Columns.Add("WatcherId", typeof(int));
+            triggered.Columns.Add("BaseCurrency", typeof(string));
+            triggered.Columns.Add("QuoteCurrency", typeof(string));
+            triggered.Columns.Add("Direction", typeof(string));
+            triggered.Columns.Add("TargetRate", typeof(decimal));
+            triggered.Columns.Add("Amount", typeof(decimal));
+            triggered.Columns.Add("CurrentRate", typeof(decimal));
+
+            if (liveRatesToBdt == null || liveRatesToBdt.Count == 0)
+            {
+                return triggered;
+            }
+
+            DataTable watching = DbHelper.ExecuteDataTable(
+                "SELECT WatcherId, BaseCurrency, QuoteCurrency, Direction, TargetRate, Amount " +
+                "FROM dbo.TargetWatchers WHERE UserId = @UserId AND Status = 'Watching';",
+                DbHelper.Param("@UserId", userId));
+
+            foreach (DataRow row in watching.Rows)
+            {
+                string baseCode = DbHelper.GetString(row, "BaseCurrency");
+                string quoteCode = DbHelper.GetString(row, "QuoteCurrency");
+                decimal current;
+                try
+                {
+                    current = CurrencyConverter.GetCrossRate(baseCode, quoteCode, liveRatesToBdt);
+                }
+                catch (KeyNotFoundException)
+                {
+                    continue;
+                }
+
+                string direction = DbHelper.GetString(row, "Direction");
+                decimal target = DbHelper.GetDecimal(row, "TargetRate");
+                bool hit = (direction == DirectionBuyBelow && current <= target)
+                           || (direction == DirectionSellAbove && current >= target);
+                if (!hit)
+                {
+                    continue;
+                }
+
+                int watcherId = DbHelper.GetInt(row, "WatcherId");
+                int rows = DbHelper.ExecuteNonQuery(
+                    "UPDATE dbo.TargetWatchers SET Status = 'Triggered' WHERE WatcherId = @WatcherId AND Status = 'Watching';",
+                    DbHelper.Param("@WatcherId", watcherId));
+                if (rows == 1)
+                {
+                    triggered.Rows.Add(watcherId, baseCode, quoteCode, direction, target,
+                        DbHelper.GetDecimal(row, "Amount"), current);
+                }
+            }
+            return triggered;
         }
 
         // ---------------------------------------------------------------

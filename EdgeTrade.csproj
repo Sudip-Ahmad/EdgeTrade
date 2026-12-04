@@ -52,6 +52,7 @@
     <Compile Include="Data\AdminRepository.cs" />
     <Compile Include="Data\DbHelper.cs" />
     <Compile Include="Data\MarketOrderRepository.cs" />
+    <Compile Include="Data\RateHistoryRepository.cs" />
     <Compile Include="Data\TradeRepository.cs" />
     <Compile Include="Data\UserRepository.cs" />
     <Compile Include="Data\WalletRepository.cs" />
@@ -66,6 +67,36 @@
     </Compile>
     <Compile Include="Forms\AdminShellForm.Designer.cs">
       <DependentUpon>AdminShellForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\CreateBuyBidModal.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\CreateBuyBidModal.Designer.cs">
+      <DependentUpon>CreateBuyBidModal.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\CreateSellModal.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\CreateSellModal.Designer.cs">
+      <DependentUpon>CreateSellModal.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoginForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoginForm.Designer.cs">
+      <DependentUpon>LoginForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\OrderEntryModalBase.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\OrderEntryModalBase.Designer.cs">
+      <DependentUpon>OrderEntryModalBase.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\SplashForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\SplashForm.Designer.cs">
+      <DependentUpon>SplashForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\TraderShellForm.cs">
       <SubType>Form</SubType>
@@ -105,10 +136,24 @@
     </Compile>
     <Compile Include="Services\IExchangeRateProvider.cs" />
     <Compile Include="Services\LiveApiRateService.cs" />
+    <Compile Include="Services\LiveRateStore.cs" />
     <Compile Include="Services\OfflineMockRateService.cs" />
+    <Compile Include="UserControls\AnalyticsView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UserControls\AnalyticsView.Designer.cs">
+      <DependentUpon>AnalyticsView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UserControls\MarketplaceView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UserControls\MarketplaceView.Designer.cs">
+      <DependentUpon>MarketplaceView.cs</DependentUpon>
+    </Compile>
     <Compile Include="Utils\CurrencyConverter.cs" />
     <Compile Include="Utils\PasswordHasher.cs" />
     <Compile Include="Utils\Session.cs" />
+    <Compile Include="Utils\Theme.cs" />
     <Compile Include="Utils\Validator.cs" />
   </ItemGroup>
   <ItemGroup>
