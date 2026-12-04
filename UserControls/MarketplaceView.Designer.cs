@@ -72,7 +72,7 @@ namespace EdgeTrade.UserControls
             //
             this.lblTitle.AutoSize = true;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
-            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblTitle.Location = new System.Drawing.Point(0, 12);
             this.lblTitle.Name = "lblTitle";
             this.lblTitle.Size = new System.Drawing.Size(118, 25);
@@ -83,7 +83,7 @@ namespace EdgeTrade.UserControls
             //
             this.lblCurrency.AutoSize = true;
             this.lblCurrency.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblCurrency.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblCurrency.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblCurrency.Location = new System.Drawing.Point(160, 19);
             this.lblCurrency.Name = "lblCurrency";
             this.lblCurrency.Size = new System.Drawing.Size(54, 15);
@@ -131,7 +131,7 @@ namespace EdgeTrade.UserControls
             this.lblPricedIn.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right))));
             this.lblPricedIn.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblPricedIn.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblPricedIn.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblPricedIn.Location = new System.Drawing.Point(780, 19);
             this.lblPricedIn.Name = "lblPricedIn";
             this.lblPricedIn.Size = new System.Drawing.Size(456, 18);
@@ -155,7 +155,7 @@ namespace EdgeTrade.UserControls
             //
             // pnlAsks
             //
-            this.pnlAsks.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(26)))), ((int)(((byte)(32)))));
+            this.pnlAsks.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(0)))), ((int)(((byte)(41)))));
             this.pnlAsks.Controls.Add(this.gridAsks);
             this.pnlAsks.Controls.Add(this.lblAsksBenchmark);
             this.pnlAsks.Controls.Add(this.lblAsksTitle);
@@ -192,7 +192,7 @@ namespace EdgeTrade.UserControls
             //
             // pnlBids
             //
-            this.pnlBids.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(26)))), ((int)(((byte)(32)))));
+            this.pnlBids.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(0)))), ((int)(((byte)(41)))));
             this.pnlBids.Controls.Add(this.gridBids);
             this.pnlBids.Controls.Add(this.lblBidsBenchmark);
             this.pnlBids.Controls.Add(this.lblBidsTitle);
@@ -231,10 +231,10 @@ namespace EdgeTrade.UserControls
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(14)))), ((int)(((byte)(17)))));
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
             this.Controls.Add(this.tlpBook);
             this.Controls.Add(this.pnlTop);
-            this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.Name = "MarketplaceView";
             this.Size = new System.Drawing.Size(1240, 640);
             this.pnlTop.ResumeLayout(false);

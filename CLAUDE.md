@@ -25,7 +25,7 @@
 
 ## 4. OOP2 Conventions & UI Palette
 - Use `{ get; private set; }` on encapsulated domain properties and `readonly` on constructor-assigned immutable fields.
-- **Binance Dark Theme:** Background `#0B0E11`, Panel `#181A20`, Input/Card `#1E2329`, Border `#2B3139`, Gold CTA `#FCD535`, Ask Green `#0ECB81`, Bid Red `#F6465D`, Text `#EAECEF`, Muted `#848E9C`.
+- **Violet Theme** (use `Utils/Theme.cs`, don't hard-code new colors): base palette Violet `#C549FF`, Deep Purple `#380052`, Lavender `#EBBFFF`, Black `#000000`. Roles: Background `#000000`, Panel `#1C0029` (Deep Purple + Black), Input/Card `#380052`, Border `#5B127D` (Deep Purple + 25% Violet), Accent/CTA `#C549FF` (black text), Text `#EBBFFF`, Muted `#9260A9` (Lavender + Deep Purple). Semantic accents only: Ask Green `#0ECB81`, Bid Red `#F6465D`, Offline Amber `#F0B90B`.
 
 ## 5. Git Collaboration Rules
 - Never commit directly to `main` during feature work; verify `git branch --show-current` is a `feature/*` branch first.

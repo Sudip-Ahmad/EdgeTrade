@@ -50,7 +50,7 @@ namespace EdgeTrade.Forms
             //
             // pnlRibbon
             //
-            this.pnlRibbon.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(26)))), ((int)(((byte)(32)))));
+            this.pnlRibbon.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(0)))), ((int)(((byte)(41)))));
             this.pnlRibbon.Controls.Add(this.flpTickers);
             this.pnlRibbon.Controls.Add(this.flpRibbonRight);
             this.pnlRibbon.Controls.Add(this.lblLogo);
@@ -98,7 +98,7 @@ namespace EdgeTrade.Forms
             //
             this.lblUser.AutoSize = true;
             this.lblUser.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblUser.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblUser.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblUser.Location = new System.Drawing.Point(400, 19);
             this.lblUser.Margin = new System.Windows.Forms.Padding(8, 19, 8, 0);
             this.lblUser.Name = "lblUser";
@@ -132,7 +132,7 @@ namespace EdgeTrade.Forms
             //
             this.lblLogo.Dock = System.Windows.Forms.DockStyle.Left;
             this.lblLogo.Font = new System.Drawing.Font("Segoe UI", 15.75F, System.Drawing.FontStyle.Bold);
-            this.lblLogo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(252)))), ((int)(((byte)(213)))), ((int)(((byte)(53)))));
+            this.lblLogo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
             this.lblLogo.Location = new System.Drawing.Point(0, 0);
             this.lblLogo.Name = "lblLogo";
             this.lblLogo.Padding = new System.Windows.Forms.Padding(16, 0, 0, 0);
@@ -143,7 +143,7 @@ namespace EdgeTrade.Forms
             //
             // pnlNav
             //
-            this.pnlNav.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(26)))), ((int)(((byte)(32)))));
+            this.pnlNav.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(0)))), ((int)(((byte)(41)))));
             this.pnlNav.Controls.Add(this.btnNavAnalytics);
             this.pnlNav.Controls.Add(this.btnNavMarketplace);
             this.pnlNav.Dock = System.Windows.Forms.DockStyle.Top;
@@ -191,12 +191,12 @@ namespace EdgeTrade.Forms
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(14)))), ((int)(((byte)(17)))));
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
             this.ClientSize = new System.Drawing.Size(1280, 760);
             this.Controls.Add(this.pnlContent);
             this.Controls.Add(this.pnlNav);
             this.Controls.Add(this.pnlRibbon);
-            this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.MinimumSize = new System.Drawing.Size(1100, 640);
             this.Name = "TraderShellForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;

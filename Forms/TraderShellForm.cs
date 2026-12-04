@@ -272,7 +272,7 @@ namespace EdgeTrade.Forms
 
             foreach (Button button in new[] { btnNavMarketplace, btnNavAnalytics })
             {
-                button.ForeColor = button == navButton ? Theme.Gold : Theme.Muted;
+                button.ForeColor = button == navButton ? Theme.Accent : Theme.Muted;
             }
         }
 

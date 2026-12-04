@@ -3,18 +3,32 @@ using System.Windows.Forms;
 
 namespace EdgeTrade.Utils
 {
-    /// <summary>Binance-style dark palette and control styling helpers.</summary>
+    /// <summary>
+    /// EdgeTrade violet palette and control styling helpers.
+    /// Base colors: Violet #C549FF, Deep Purple #380052, Lavender #EBBFFF, Black #000000;
+    /// Panel, Border and Muted are mixes of those. Green/red/amber are kept only as
+    /// semantic accents (ask/bid, up/down, live/offline, errors).
+    /// </summary>
     public static class Theme
     {
-        public static readonly Color Background = ColorTranslator.FromHtml("#0B0E11");
-        public static readonly Color Panel = ColorTranslator.FromHtml("#181A20");
-        public static readonly Color Card = ColorTranslator.FromHtml("#1E2329");
-        public static readonly Color Border = ColorTranslator.FromHtml("#2B3139");
-        public static readonly Color Gold = ColorTranslator.FromHtml("#FCD535");
+        // Base palette
+        public static readonly Color Violet = ColorTranslator.FromHtml("#C549FF");
+        public static readonly Color DeepPurple = ColorTranslator.FromHtml("#380052");
+        public static readonly Color Lavender = ColorTranslator.FromHtml("#EBBFFF");
+        public static readonly Color Black = ColorTranslator.FromHtml("#000000");
+
+        // Roles
+        public static readonly Color Background = Black;
+        public static readonly Color Panel = ColorTranslator.FromHtml("#1C0029");   // 50% Deep Purple + Black
+        public static readonly Color Card = DeepPurple;
+        public static readonly Color Border = ColorTranslator.FromHtml("#5B127D");  // 75% Deep Purple + 25% Violet
+        public static readonly Color Accent = Violet;
+        public static readonly Color Text = Lavender;
+        public static readonly Color Muted = ColorTranslator.FromHtml("#9260A9");   // 50% Lavender + Deep Purple
+
+        // Semantic accents
         public static readonly Color AskGreen = ColorTranslator.FromHtml("#0ECB81");
         public static readonly Color BidRed = ColorTranslator.FromHtml("#F6465D");
-        public static readonly Color Text = ColorTranslator.FromHtml("#EAECEF");
-        public static readonly Color Muted = ColorTranslator.FromHtml("#848E9C");
         public static readonly Color Amber = ColorTranslator.FromHtml("#F0B90B");
 
         public static readonly Font BodyFont = new Font("Segoe UI", 9.75F);
@@ -76,7 +90,7 @@ namespace EdgeTrade.Utils
         {
             button.FlatStyle = FlatStyle.Flat;
             button.FlatAppearance.BorderSize = 0;
-            button.BackColor = Gold;
+            button.BackColor = Accent;
             button.ForeColor = Background;
             button.Font = BoldFont;
             button.Cursor = Cursors.Hand;
@@ -110,6 +124,28 @@ namespace EdgeTrade.Utils
             {
                 combo.FlatStyle = FlatStyle.Flat;
                 combo.DropDownStyle = ComboBoxStyle.DropDownList;
+
+                // DropDownList ignores BackColor under visual styles; owner-draw keeps it on-palette.
+                combo.DrawMode = DrawMode.OwnerDrawFixed;
+                combo.DrawItem -= DrawThemedComboItem;
+                combo.DrawItem += DrawThemedComboItem;
+            }
+        }
+
+        private static void DrawThemedComboItem(object sender, DrawItemEventArgs e)
+        {
+            ComboBox combo = (ComboBox)sender;
+            bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected
+                            && (e.State & DrawItemState.ComboBoxEdit) != DrawItemState.ComboBoxEdit;
+
+            using (SolidBrush back = new SolidBrush(selected ? Border : Card))
+            {
+                e.Graphics.FillRectangle(back, e.Bounds);
+            }
+            if (e.Index >= 0)
+            {
+                TextRenderer.DrawText(e.Graphics, combo.GetItemText(combo.Items[e.Index]), combo.Font, e.Bounds,
+                    Text, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
             }
         }
 
