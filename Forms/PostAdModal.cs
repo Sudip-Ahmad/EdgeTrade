@@ -119,8 +119,8 @@ namespace EdgeTrade.Forms
 
             Body.AddRange(_side, currencyRow, rateField, Ui.Field("Quantity", _quantity, null), limits, summary, ErrorBox);
 
-            _submit = AddFooterButton("Post ad", ButtonVariant.Primary, delegate { Submit(); });
-            AddFooterButton("Cancel", ButtonVariant.Secondary, delegate { Close(); });
+            _submit = AddFooterButton("Post ad", ButtonVariant.Primary, btnPostAd_Click);
+            AddFooterButton("Cancel", ButtonVariant.Secondary, btnCancel_Click);
             AcceptButton = _submit;
         }
 
@@ -349,6 +349,15 @@ namespace EdgeTrade.Forms
             _submit.Enabled = !busy;
             _submit.Text = busy ? "Posting…" : (IsSell ? "Post sell ad" : "Post buy ad");
             Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnPostAd_Click(object sender, EventArgs e)
+        {
+            Submit();
         }
     }
 }

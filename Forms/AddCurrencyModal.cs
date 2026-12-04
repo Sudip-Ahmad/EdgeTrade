@@ -75,8 +75,8 @@ namespace EdgeTrade.Forms
                 Ui.Field("Starting reference rate (BDT per 1 unit)", _rate, null),
                 callout, ErrorBox);
 
-            _submit = AddFooterButton("Add corridor", ButtonVariant.Primary, delegate { Submit(); });
-            AddFooterButton("Cancel", ButtonVariant.Secondary, delegate { Close(); });
+            _submit = AddFooterButton("Add corridor", ButtonVariant.Primary, btnAddCorridor_Click);
+            AddFooterButton("Cancel", ButtonVariant.Secondary, btnCancel_Click);
             AcceptButton = _submit;
             Prefill();
         }
@@ -160,6 +160,15 @@ namespace EdgeTrade.Forms
                 }
                 return _regionData;
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnAddCorridor_Click(object sender, EventArgs e)
+        {
+            Submit();
         }
     }
 }

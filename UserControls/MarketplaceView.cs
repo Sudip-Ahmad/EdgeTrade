@@ -51,8 +51,8 @@ namespace EdgeTrade.UserControls
             RoundedPanel header = Ui.HeaderCard("P2P Marketplace",
                 "Trade directly with other traders. Every ad is escrow-backed and priced within the live interbank band.",
                 _bandBadge,
-                Ui.Button("My ads", ButtonVariant.Secondary, Theme.Glyph.Orders, delegate { if (Shell != null) { Shell.Navigate("orders"); } }),
-                Ui.Button("Post ad", ButtonVariant.Primary, Theme.Glyph.Add, delegate { PostAd(); }));
+                Ui.Button("My ads", ButtonVariant.Secondary, Theme.Glyph.Orders, btnMyAds_Click),
+                Ui.Button("Post ad", ButtonVariant.Primary, Theme.Glyph.Add, btnPostAd_Click));
 
             // Filter card
             _side = new SegmentedSwitch();
@@ -86,7 +86,7 @@ namespace EdgeTrade.UserControls
 
             _benchmark = new TextBlock(string.Empty, Theme.Ui(9.25f), Theme.Lavender);
             _benchmark.SingleLine = true;
-            FlatButton refresh = Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, delegate { Reload(); });
+            FlatButton refresh = Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, btnRefresh_Click);
 
             RowPanel row2 = new RowPanel();
             row2.CenterVertically = true;
@@ -352,6 +352,28 @@ namespace EdgeTrade.UserControls
                     NotifyDataChanged();
                 }
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnMyAds_Click(object sender, EventArgs e)
+        {
+            if (Shell != null)
+            {
+                Shell.Navigate("orders");
+            }
+        }
+
+        private void btnPostAd_Click(object sender, EventArgs e)
+        {
+            PostAd();
+        }
+
+        private void btnRefresh_Click(object sender, EventArgs e)
+        {
+            Reload();
         }
     }
 }

@@ -26,8 +26,8 @@ namespace EdgeTrade.Forms
             SetTitle(title, confirmVariant == ButtonVariant.Danger ? Theme.Glyph.Warning : Theme.Glyph.Info, accent);
             Body.AddRange(new TextBlock(message, Theme.Ui(10f), Theme.TextSoft));
 
-            AddFooterButton(confirmText, confirmVariant, delegate { DialogResult = DialogResult.OK; Close(); });
-            AddFooterButton("Cancel", ButtonVariant.Secondary, delegate { DialogResult = DialogResult.Cancel; Close(); });
+            AddFooterButton(confirmText, confirmVariant, btnConfirm_Click);
+            AddFooterButton("Cancel", ButtonVariant.Secondary, btnCancel_Click);
         }
 
         public static bool Ask(IWin32Window owner, string title, string message, string confirmText, ButtonVariant variant)
@@ -36,6 +36,16 @@ namespace EdgeTrade.Forms
             {
                 return modal.ShowModal(owner) == DialogResult.OK;
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnConfirm_Click(object sender, EventArgs e)
+        {
+            DialogResult = DialogResult.OK;
+            Close();
         }
     }
 }

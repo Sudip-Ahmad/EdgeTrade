@@ -76,8 +76,8 @@ namespace EdgeTrade.Forms
 
             Body.AddRange(brand, Ui.Divider(), Ui.Field("Full name", _fullName, null), ids, contact, _baseHint, secrets, ErrorBox);
 
-            _submit = AddFooterButton("Create account", ButtonVariant.Primary, delegate { Submit(); });
-            AddFooterButton("Back to sign in", ButtonVariant.Secondary, delegate { Close(); });
+            _submit = AddFooterButton("Create account", ButtonVariant.Primary, btnCreateAccount_Click);
+            AddFooterButton("Back to sign in", ButtonVariant.Secondary, btnBackToSignIn_Click);
             AcceptButton = _submit;
             UpdateHint();
         }
@@ -138,6 +138,20 @@ namespace EdgeTrade.Forms
             {
                 Cursor = Cursors.Default;
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnCreateAccount_Click(object sender, EventArgs e)
+        {
+            Submit();
+        }
+
+        private void btnBackToSignIn_Click(object sender, EventArgs e)
+        {
+            Close();
         }
     }
 }

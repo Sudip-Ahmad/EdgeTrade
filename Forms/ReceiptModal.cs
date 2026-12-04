@@ -64,8 +64,8 @@ namespace EdgeTrade.Forms
                 RoundedPanel box = Ui.SummaryBox(out rows);
                 box.Name = "lines";
                 Body.AddRange(box);
-                AddFooterButton("Done", ButtonVariant.Primary, delegate { Close(); });
-                AddFooterButton("Copy receipt", ButtonVariant.Secondary, delegate { CopyToClipboard(); });
+                AddFooterButton("Done", ButtonVariant.Primary, btnDone_Click);
+                AddFooterButton("Copy receipt", ButtonVariant.Secondary, btnCopyReceipt_Click);
             }
             _lines.Add(new KeyValuePair<string, string>(label, value));
             StackPanel stack = (StackPanel)((RoundedPanel)Body.Controls["lines"]).Controls[0];
@@ -147,6 +147,20 @@ namespace EdgeTrade.Forms
             string status = DbHelper.GetString(row, "Status");
             modal.AddLine("Status", status, Ui.StatusColor(status));
             return modal;
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnDone_Click(object sender, EventArgs e)
+        {
+            Close();
+        }
+
+        private void btnCopyReceipt_Click(object sender, EventArgs e)
+        {
+            CopyToClipboard();
         }
     }
 }

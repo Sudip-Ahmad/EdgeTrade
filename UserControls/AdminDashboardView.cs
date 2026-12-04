@@ -35,7 +35,7 @@ namespace EdgeTrade.UserControls
             RoundedPanel header = Ui.HeaderCard("Platform overview",
                 "Real-time totals across all traders, open ads, escrow and treasury fees.",
                 _health,
-                Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, delegate { Reload(); }));
+                Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, btnRefresh_Click));
 
             WrapGrid kpis = new WrapGrid();
             kpis.MinTileWidth = Theme.S(240);
@@ -140,6 +140,15 @@ namespace EdgeTrade.UserControls
         {
             _values[index].Text = value;
             _subs[index].Text = sub;
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnRefresh_Click(object sender, EventArgs e)
+        {
+            Reload();
         }
     }
 }

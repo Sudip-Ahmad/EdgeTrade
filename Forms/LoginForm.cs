@@ -147,7 +147,7 @@ namespace EdgeTrade.Forms
                 _password.SuffixText = _password.UseSystemPasswordChar ? "Show" : "Hide";
             };
 
-            _signIn = Ui.Button("Sign in", ButtonVariant.Primary, null, delegate { SignIn(); });
+            _signIn = Ui.Button("Sign in", ButtonVariant.Primary, null, btnSignIn_Click);
             _signIn.Height = Theme.S(44);
             _errorBox = Ui.Callout(string.Empty, Theme.Sell, out _errorText);
             _errorBox.Visible = false;
@@ -157,7 +157,7 @@ namespace EdgeTrade.Forms
             TextBlock newHere = new TextBlock("New to EdgeTrade?", Theme.Ui(9.25f), Theme.Muted);
             newHere.SingleLine = true;
             registerRow.Add(newHere, 1f);
-            FlatButton register = Ui.Button("Create an account", ButtonVariant.Link, null, delegate { OpenRegister(); });
+            FlatButton register = Ui.Button("Create an account", ButtonVariant.Link, null, lnkCreateAccount_Click);
             registerRow.AddFixed(register);
 
             form.AddRange(
@@ -422,6 +422,20 @@ namespace EdgeTrade.Forms
                 Theme.DrawText(g, "৳ " + Ui.Rate(_rate), Theme.MonoSemibold(11f), new Rectangle(pad, Theme.S(32), Width - pad, Theme.S(26)),
                     Theme.Text, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnSignIn_Click(object sender, EventArgs e)
+        {
+            SignIn();
+        }
+
+        private void lnkCreateAccount_Click(object sender, EventArgs e)
+        {
+            OpenRegister();
         }
     }
 }

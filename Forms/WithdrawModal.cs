@@ -66,8 +66,8 @@ namespace EdgeTrade.Forms
                 Theme.Violet, out info);
 
             Body.AddRange(top, Ui.Field("Amount", _amount, null), Ui.Field("Destination account", _destination, null), callout, ErrorBox);
-            _submit = AddFooterButton("Confirm withdrawal", ButtonVariant.Primary, delegate { Submit(); });
-            AddFooterButton("Cancel", ButtonVariant.Secondary, delegate { Close(); });
+            _submit = AddFooterButton("Confirm withdrawal", ButtonVariant.Primary, btnConfirmWithdrawal_Click);
+            AddFooterButton("Cancel", ButtonVariant.Secondary, btnCancel_Click);
             AcceptButton = _submit;
         }
 
@@ -115,6 +115,15 @@ namespace EdgeTrade.Forms
             catch (InsufficientAvailableFundsException ex) { ShowError(ex.Message); }
             catch (ArgumentException ex) { ShowError(ex.Message.Split('\r', '\n')[0]); }
             catch (SqlException ex) { ShowError("Could not complete the withdrawal: " + ex.Message); }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnConfirmWithdrawal_Click(object sender, EventArgs e)
+        {
+            Submit();
         }
     }
 }

@@ -47,8 +47,8 @@ namespace EdgeTrade.UserControls
             RoundedPanel header = Ui.HeaderCard("Wallets",
                 "Funds in open ads are locked in escrow until the ad is filled or cancelled. Deposits are credited after admin review.",
                 null,
-                Ui.Button("Withdraw", ButtonVariant.Secondary, Theme.Glyph.Withdraw, delegate { Withdraw("BDT"); }),
-                Ui.Button("Deposit", ButtonVariant.Gold, Theme.Glyph.Deposit, delegate { Deposit(CurrentUser.BaseCurrency); }));
+                Ui.Button("Withdraw", ButtonVariant.Secondary, Theme.Glyph.Withdraw, btnWithdraw_Click),
+                Ui.Button("Deposit", ButtonVariant.Gold, Theme.Glyph.Deposit, btnDeposit_Click));
 
             WrapGrid kpis = new WrapGrid();
             kpis.MinTileWidth = Theme.S(230);
@@ -357,6 +357,20 @@ namespace EdgeTrade.UserControls
                 Theme.DrawRounded(g, new RectangleF(rect.X + 0.5f, rect.Y + 0.5f, rect.Width - 1f, rect.Height - 1f), Theme.S(9f), Theme.Border, 1f);
                 Theme.DrawText(g, text, Theme.UiSemibold(8.75f), rect, fore, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnWithdraw_Click(object sender, EventArgs e)
+        {
+            Withdraw("BDT");
+        }
+
+        private void btnDeposit_Click(object sender, EventArgs e)
+        {
+            Deposit(CurrentUser.BaseCurrency);
         }
     }
 }
