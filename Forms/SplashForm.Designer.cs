@@ -38,7 +38,7 @@ namespace EdgeTrade.Forms
             // lblTitle
             //
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 22F, System.Drawing.FontStyle.Bold);
-            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(252)))), ((int)(((byte)(213)))), ((int)(((byte)(53)))));
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
             this.lblTitle.Location = new System.Drawing.Point(0, 190);
             this.lblTitle.Name = "lblTitle";
             this.lblTitle.Size = new System.Drawing.Size(560, 44);
@@ -49,7 +49,7 @@ namespace EdgeTrade.Forms
             // lblTagline
             //
             this.lblTagline.Font = new System.Drawing.Font("Segoe UI", 9.75F);
-            this.lblTagline.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblTagline.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblTagline.Location = new System.Drawing.Point(0, 234);
             this.lblTagline.Name = "lblTagline";
             this.lblTagline.Size = new System.Drawing.Size(560, 22);
@@ -60,7 +60,7 @@ namespace EdgeTrade.Forms
             // lblStatus
             //
             this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblStatus.Location = new System.Drawing.Point(0, 272);
             this.lblStatus.Name = "lblStatus";
             this.lblStatus.Size = new System.Drawing.Size(560, 20);
@@ -77,7 +77,7 @@ namespace EdgeTrade.Forms
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(14)))), ((int)(((byte)(17)))));
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
             this.ClientSize = new System.Drawing.Size(560, 340);
             this.Controls.Add(this.lblStatus);
             this.Controls.Add(this.lblTagline);

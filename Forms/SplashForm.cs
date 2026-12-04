@@ -10,7 +10,7 @@ using EdgeTrade.Utils;
 namespace EdgeTrade.Forms
 {
     /// <summary>
-    /// Borderless splash with a spinning 3D gold coin. While it animates, the
+    /// Borderless splash with a spinning 3D violet coin. While it animates, the
     /// live FX rates are preloaded into <see cref="LiveRateStore"/> so they are
     /// ready before LoginForm opens.
     /// </summary>
@@ -102,7 +102,7 @@ namespace EdgeTrade.Forms
             // Rim: stacked darker ellipses give the coin thickness while it turns.
             float rimDepth = (1f - Math.Abs(cos)) * 10f + 2f;
             float direction = cos >= 0 ? 1f : -1f;
-            using (SolidBrush rim = new SolidBrush(Color.FromArgb(160, 120, 20)))
+            using (SolidBrush rim = new SolidBrush(Color.FromArgb(110, 20, 160)))
             {
                 for (float i = rimDepth; i > 0; i -= 1f)
                 {
@@ -111,12 +111,12 @@ namespace EdgeTrade.Forms
             }
 
             RectangleF face = new RectangleF(left, top, width, diameter);
-            using (LinearGradientBrush gold = new LinearGradientBrush(face,
-                       Color.FromArgb(255, 236, 120), Color.FromArgb(214, 158, 10), 45f))
+            using (LinearGradientBrush faceBrush = new LinearGradientBrush(face,
+                       Theme.Lavender, Theme.Violet, 45f))
             {
-                g.FillEllipse(gold, face);
+                g.FillEllipse(faceBrush, face);
             }
-            using (Pen ring = new Pen(Color.FromArgb(180, 130, 10), 3f))
+            using (Pen ring = new Pen(Color.FromArgb(130, 30, 185), 3f))
             {
                 RectangleF inner = RectangleF.Inflate(face, -width * 0.09f, -diameter * 0.09f);
                 if (inner.Width > 2f)
@@ -130,7 +130,7 @@ namespace EdgeTrade.Forms
             {
                 string symbol = cos >= 0 ? "৳" : "$";
                 using (Font font = new Font("Segoe UI", 40f, FontStyle.Bold))
-                using (SolidBrush ink = new SolidBrush(Color.FromArgb(150, 100, 0)))
+                using (SolidBrush ink = new SolidBrush(Theme.DeepPurple))
                 {
                     SizeF size = g.MeasureString(symbol, font);
                     GraphicsState state = g.Save();
@@ -155,7 +155,7 @@ namespace EdgeTrade.Forms
             {
                 ratio = Math.Min(ratio, 0.85);
             }
-            using (SolidBrush fill = new SolidBrush(Theme.Gold))
+            using (SolidBrush fill = new SolidBrush(Theme.Accent))
             {
                 g.FillRectangle(fill, track.X, track.Y, (int)(track.Width * ratio), track.Height);
             }

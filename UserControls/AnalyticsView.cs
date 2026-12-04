@@ -454,7 +454,7 @@ namespace EdgeTrade.UserControls
                     {
                         g.DrawLines(line, pts);
                     }
-                    using (SolidBrush dot = new SolidBrush(Theme.Gold))
+                    using (SolidBrush dot = new SolidBrush(Theme.Accent))
                     {
                         foreach (PointF p in pts)
                         {

@@ -53,7 +53,7 @@ namespace EdgeTrade.Forms
             // lblHeading
             //
             this.lblHeading.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
-            this.lblHeading.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblHeading.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblHeading.Location = new System.Drawing.Point(24, 18);
             this.lblHeading.Size = new System.Drawing.Size(432, 30);
             this.lblHeading.Text = "Post Order";
@@ -63,7 +63,7 @@ namespace EdgeTrade.Forms
             // lblSubheading
             //
             this.lblSubheading.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblSubheading.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblSubheading.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblSubheading.Location = new System.Drawing.Point(26, 50);
             this.lblSubheading.Size = new System.Drawing.Size(430, 32);
             this.lblSubheading.Text = "Priced in your base currency.";
@@ -74,7 +74,7 @@ namespace EdgeTrade.Forms
             //
             this.lblCurrency.AutoSize = true;
             this.lblCurrency.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblCurrency.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblCurrency.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblCurrency.Location = new System.Drawing.Point(24, 92);
             this.lblCurrency.Size = new System.Drawing.Size(60, 13);
             this.lblCurrency.Text = "Currency";
@@ -94,7 +94,7 @@ namespace EdgeTrade.Forms
             //
             this.lblQuantity.AutoSize = true;
             this.lblQuantity.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblQuantity.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblQuantity.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblQuantity.Location = new System.Drawing.Point(24, 146);
             this.lblQuantity.Size = new System.Drawing.Size(60, 13);
             this.lblQuantity.Text = "Quantity";
@@ -113,7 +113,7 @@ namespace EdgeTrade.Forms
             //
             this.lblRate.AutoSize = true;
             this.lblRate.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblRate.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblRate.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblRate.Location = new System.Drawing.Point(24, 200);
             this.lblRate.Size = new System.Drawing.Size(60, 13);
             this.lblRate.Text = "Rate";
@@ -141,7 +141,7 @@ namespace EdgeTrade.Forms
             //
             this.lblMin.AutoSize = true;
             this.lblMin.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblMin.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblMin.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblMin.Location = new System.Drawing.Point(24, 254);
             this.lblMin.Size = new System.Drawing.Size(60, 13);
             this.lblMin.Text = "Min per trade (blank = 10%)";
@@ -159,7 +159,7 @@ namespace EdgeTrade.Forms
             //
             this.lblMax.AutoSize = true;
             this.lblMax.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblMax.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblMax.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblMax.Location = new System.Drawing.Point(248, 254);
             this.lblMax.Size = new System.Drawing.Size(60, 13);
             this.lblMax.Text = "Max per trade (blank = all)";
@@ -176,7 +176,7 @@ namespace EdgeTrade.Forms
             // lblBenchmark
             //
             this.lblBenchmark.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblBenchmark.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblBenchmark.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblBenchmark.Location = new System.Drawing.Point(24, 312);
             this.lblBenchmark.Size = new System.Drawing.Size(432, 20);
             this.lblBenchmark.Name = "lblBenchmark";
@@ -185,7 +185,7 @@ namespace EdgeTrade.Forms
             // lblRange
             //
             this.lblRange.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblRange.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblRange.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblRange.Location = new System.Drawing.Point(24, 334);
             this.lblRange.Size = new System.Drawing.Size(432, 20);
             this.lblRange.Name = "lblRange";
@@ -194,7 +194,7 @@ namespace EdgeTrade.Forms
             // lblDeviation
             //
             this.lblDeviation.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblDeviation.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblDeviation.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblDeviation.Location = new System.Drawing.Point(24, 356);
             this.lblDeviation.Size = new System.Drawing.Size(432, 20);
             this.lblDeviation.Name = "lblDeviation";
@@ -203,7 +203,7 @@ namespace EdgeTrade.Forms
             // lblEscrow
             //
             this.lblEscrow.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblEscrow.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblEscrow.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblEscrow.Location = new System.Drawing.Point(24, 378);
             this.lblEscrow.Size = new System.Drawing.Size(432, 20);
             this.lblEscrow.Name = "lblEscrow";
@@ -241,7 +241,7 @@ namespace EdgeTrade.Forms
             this.AcceptButton = this.btnSubmit;
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(26)))), ((int)(((byte)(32)))));
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(0)))), ((int)(((byte)(41)))));
             this.CancelButton = this.btnCancel;
             this.ClientSize = new System.Drawing.Size(480, 522);
             this.Controls.Add(this.btnSubmit);
@@ -265,7 +265,7 @@ namespace EdgeTrade.Forms
             this.Controls.Add(this.lblSubheading);
             this.Controls.Add(this.lblHeading);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
-            this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.Name = "OrderEntryModalBase";

@@ -76,7 +76,7 @@ namespace EdgeTrade.UserControls
             //
             this.lblTitle.AutoSize = true;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
-            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblTitle.Location = new System.Drawing.Point(0, 12);
             this.lblTitle.Text = "Analytics";
             this.lblTitle.Name = "lblTitle";
@@ -85,7 +85,7 @@ namespace EdgeTrade.UserControls
             // lblStatus
             //
             this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblStatus.Location = new System.Drawing.Point(140, 18);
             this.lblStatus.Size = new System.Drawing.Size(600, 18);
             this.lblStatus.Text = "Priced in BDT";
@@ -123,7 +123,7 @@ namespace EdgeTrade.UserControls
             //
             this.pnlCross.Controls.Add(this.gridCross);
             this.pnlCross.Controls.Add(this.lblCrossTitle);
-            this.pnlCross.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(26)))), ((int)(((byte)(32)))));
+            this.pnlCross.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(0)))), ((int)(((byte)(41)))));
             this.pnlCross.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlCross.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
             this.pnlCross.Padding = new System.Windows.Forms.Padding(10);
@@ -140,7 +140,7 @@ namespace EdgeTrade.UserControls
             //
             this.lblCrossTitle.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblCrossTitle.Font = new System.Drawing.Font("Segoe UI", 11.25F, System.Drawing.FontStyle.Bold);
-            this.lblCrossTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(252)))), ((int)(((byte)(213)))), ((int)(((byte)(53)))));
+            this.lblCrossTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
             this.lblCrossTitle.Size = new System.Drawing.Size(1200, 28);
             this.lblCrossTitle.Text = "Live cross rates vs. P2P market";
             this.lblCrossTitle.Name = "lblCrossTitle";
@@ -158,7 +158,7 @@ namespace EdgeTrade.UserControls
             this.pnlConverter.Controls.Add(this.cmbTo);
             this.pnlConverter.Controls.Add(this.lblResult);
             this.pnlConverter.Controls.Add(this.lblConvRate);
-            this.pnlConverter.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(26)))), ((int)(((byte)(32)))));
+            this.pnlConverter.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(0)))), ((int)(((byte)(41)))));
             this.pnlConverter.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlConverter.Margin = new System.Windows.Forms.Padding(0, 6, 6, 0);
             this.pnlConverter.Padding = new System.Windows.Forms.Padding(10);
@@ -169,7 +169,7 @@ namespace EdgeTrade.UserControls
             //
             this.lblConvTitle.AutoSize = true;
             this.lblConvTitle.Font = new System.Drawing.Font("Segoe UI", 11.25F, System.Drawing.FontStyle.Bold);
-            this.lblConvTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(252)))), ((int)(((byte)(213)))), ((int)(((byte)(53)))));
+            this.lblConvTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
             this.lblConvTitle.Location = new System.Drawing.Point(12, 10);
             this.lblConvTitle.Text = "Currency converter";
             this.lblConvTitle.Name = "lblConvTitle";
@@ -179,7 +179,7 @@ namespace EdgeTrade.UserControls
             //
             this.lblAmount.AutoSize = true;
             this.lblAmount.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblAmount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblAmount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblAmount.Location = new System.Drawing.Point(14, 46);
             this.lblAmount.Text = "Amount";
             this.lblAmount.Name = "lblAmount";
@@ -198,7 +198,7 @@ namespace EdgeTrade.UserControls
             //
             this.lblFrom.AutoSize = true;
             this.lblFrom.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblFrom.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblFrom.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblFrom.Location = new System.Drawing.Point(176, 46);
             this.lblFrom.Text = "From";
             this.lblFrom.Name = "lblFrom";
@@ -226,7 +226,7 @@ namespace EdgeTrade.UserControls
             //
             this.lblTo.AutoSize = true;
             this.lblTo.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblTo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblTo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblTo.Location = new System.Drawing.Point(318, 46);
             this.lblTo.Text = "To";
             this.lblTo.Name = "lblTo";
@@ -244,7 +244,7 @@ namespace EdgeTrade.UserControls
             // lblResult
             //
             this.lblResult.Font = new System.Drawing.Font("Segoe UI", 14.25F, System.Drawing.FontStyle.Bold);
-            this.lblResult.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.lblResult.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.lblResult.Location = new System.Drawing.Point(12, 108);
             this.lblResult.Size = new System.Drawing.Size(460, 34);
             this.lblResult.Text = "—";
@@ -254,7 +254,7 @@ namespace EdgeTrade.UserControls
             // lblConvRate
             //
             this.lblConvRate.Font = new System.Drawing.Font("Segoe UI", 8.25F);
-            this.lblConvRate.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(132)))), ((int)(((byte)(142)))), ((int)(((byte)(156)))));
+            this.lblConvRate.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(146)))), ((int)(((byte)(96)))), ((int)(((byte)(169)))));
             this.lblConvRate.Location = new System.Drawing.Point(14, 146);
             this.lblConvRate.Size = new System.Drawing.Size(460, 36);
             this.lblConvRate.Name = "lblConvRate";
@@ -264,7 +264,7 @@ namespace EdgeTrade.UserControls
             //
             this.pnlTrend.Controls.Add(this.pnlChartHost);
             this.pnlTrend.Controls.Add(this.pnlTrendTop);
-            this.pnlTrend.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(26)))), ((int)(((byte)(32)))));
+            this.pnlTrend.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(0)))), ((int)(((byte)(41)))));
             this.pnlTrend.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlTrend.Margin = new System.Windows.Forms.Padding(6, 6, 0, 0);
             this.pnlTrend.Padding = new System.Windows.Forms.Padding(10);
@@ -290,7 +290,7 @@ namespace EdgeTrade.UserControls
             //
             this.lblTrendTitle.AutoSize = true;
             this.lblTrendTitle.Font = new System.Drawing.Font("Segoe UI", 11.25F, System.Drawing.FontStyle.Bold);
-            this.lblTrendTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(252)))), ((int)(((byte)(213)))), ((int)(((byte)(53)))));
+            this.lblTrendTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
             this.lblTrendTitle.Location = new System.Drawing.Point(2, 4);
             this.lblTrendTitle.Text = "7-day trend";
             this.lblTrendTitle.Name = "lblTrendTitle";
@@ -309,10 +309,10 @@ namespace EdgeTrade.UserControls
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(11)))), ((int)(((byte)(14)))), ((int)(((byte)(17)))));
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
             this.Controls.Add(this.tlpMain);
             this.Controls.Add(this.pnlTop);
-            this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(236)))), ((int)(((byte)(239)))));
+            this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
             this.Name = "AnalyticsView";
             this.Size = new System.Drawing.Size(1240, 640);
             ((System.ComponentModel.ISupportInitialize)(this.gridCross)).EndInit();
