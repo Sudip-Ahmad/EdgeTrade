@@ -14,7 +14,7 @@ namespace EdgeTrade
         static void Main()
         {
             // Render natively at the monitor's scaling (125–150%) instead of being bitmap-stretched (blurry text).
-            Theme.InitializeDpiAwareness();
+            DpiAwareness.Enable();
 
             // .NET Framework 4.8 may default to older TLS versions; open.er-api.com requires TLS 1.2.
             System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.Tls12;

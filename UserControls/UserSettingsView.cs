@@ -40,7 +40,7 @@ namespace EdgeTrade.UserControls
             contact.AddWeighted(Ui.Field("Email", _email, null), Ui.Field("Phone", _phone, null));
             FlatButton saveProfile = Ui.Button("Save profile", ButtonVariant.Primary, Theme.Glyph.Check, delegate { SaveProfile(); });
             RowPanel profileActions = new RowPanel();
-            profileActions.Add(new Panel { BackColor = Color.Transparent, Width = 1 }, 1f);
+            profileActions.Add(Ui.Flex(), 1f);
             profileActions.AddFixed(saveProfile);
             profileActions.RowHeight = saveProfile.Height;
             RoundedPanel profile = Ui.Card(
@@ -53,7 +53,7 @@ namespace EdgeTrade.UserControls
             _baseHint = new TextBlock(string.Empty, Theme.Ui(9f), Theme.Muted);
             FlatButton saveCurrency = Ui.Button("Use this currency", ButtonVariant.Primary, Theme.Glyph.Globe, delegate { SaveCurrency(); });
             RowPanel currencyActions = new RowPanel();
-            currencyActions.Add(new Panel { BackColor = Color.Transparent, Width = 1 }, 1f);
+            currencyActions.Add(Ui.Flex(), 1f);
             currencyActions.AddFixed(saveCurrency);
             currencyActions.RowHeight = saveCurrency.Height;
             RoundedPanel pricing = Ui.Card(
@@ -68,7 +68,7 @@ namespace EdgeTrade.UserControls
             newRow.AddWeighted(Ui.Field("New password", _new, null), Ui.Field("Confirm new password", _confirm, null));
             FlatButton change = Ui.Button("Change password", ButtonVariant.Secondary, Theme.Glyph.Lock, delegate { ChangePassword(); });
             RowPanel passwordActions = new RowPanel();
-            passwordActions.Add(new Panel { BackColor = Color.Transparent, Width = 1 }, 1f);
+            passwordActions.Add(Ui.Flex(), 1f);
             passwordActions.AddFixed(change);
             passwordActions.RowHeight = change.Height;
             RoundedPanel security = Ui.Card(

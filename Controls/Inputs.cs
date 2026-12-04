@@ -30,7 +30,7 @@ namespace EdgeTrade.Controls
             _box.BorderStyle = BorderStyle.None;
             _box.BackColor = Theme.Input;
             _box.ForeColor = Theme.Text;
-            _box.Font = Theme.Ui(10f);
+            _box.Font = Theme.Native(Theme.Ui(10f));
             _box.TextChanged += delegate { OnTextChanged(EventArgs.Empty); };
             _box.GotFocus += delegate { Invalidate(); };
             _box.LostFocus += delegate { Invalidate(); };
@@ -70,7 +70,7 @@ namespace EdgeTrade.Controls
 
         public bool Mono
         {
-            set { _box.Font = value ? Theme.Mono(10.5f) : Theme.Ui(10f); LayoutBox(); }
+            set { _box.Font = Theme.Native(value ? Theme.Mono(10.5f) : Theme.Ui(10f)); LayoutBox(); }
         }
 
         public bool UseSystemPasswordChar

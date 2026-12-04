@@ -74,7 +74,6 @@ namespace EdgeTrade.Forms
             who.Add(names, 1f);
             BadgeLabel side = new BadgeLabel(buying ? "SELLER AD" : "BUYER AD", accent);
             who.AddFixed(side);
-            who.RowHeight = Theme.S(42);
 
             StackPanel facts;
             RoundedPanel factsBox = Ui.SummaryBox(out facts);
@@ -92,7 +91,7 @@ namespace EdgeTrade.Forms
             available.Text = Ui.Money(order.RemainingQuantity, order.BaseCurrency);
             limits.Text = Ui.Amount(order.EffectiveMinFill) + " – " + Ui.Amount(order.EffectiveMaxFill) + " " + order.BaseCurrency;
             decimal bench = LiveRateStore.GetCrossRate(order.BaseCurrency, order.QuoteCurrency);
-            vsApi.Text = bench > 0m ? Ui.Pct(CurrencyConverter.DeviationPercent(order.OfferedRate, bench)) + "  (API " + Ui.Rate(bench) + ")" : "—";
+            vsApi.Text = bench > 0m ? Ui.Pct(CurrencyConverter.DeviationPercent(order.OfferedRate, bench)) : "—";
 
             adStack.AddRange(who, factsBox);
             adCard.Controls.Add(adStack);
@@ -113,7 +112,7 @@ namespace EdgeTrade.Forms
             RoundedPanel calcBox = Ui.SummaryBox(out calc);
             calc.AddRange(
                 Ui.SummaryRow(buying ? "Subtotal" : "Gross value", out _subtotal, Theme.Text, false),
-                Ui.SummaryRow("Platform fee (paid by seller)", out _fee, Theme.Gold, false),
+                Ui.SummaryRow("Fee (seller pays)", out _fee, Theme.Gold, false),
                 Ui.Divider(),
                 Ui.SummaryRow(buying ? "Total you pay" : "Net you receive", out _total, buying ? Theme.Sell : Theme.Buy, true),
                 Ui.SummaryRow(buying ? "You receive" : "You deliver", out _receive, buying ? Theme.Buy : Theme.Sell, true));

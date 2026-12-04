@@ -428,7 +428,7 @@ namespace EdgeTrade.Controls
 
             Font axisFont = Theme.Mono(7.75f);
             int labelWidth = Theme.MeasureText(FormatValue(max), axisFont).Width + Theme.S(10);
-            Rectangle plot = new Rectangle(labelWidth, Theme.S(10), Width - labelWidth - Theme.S(14), Height - Theme.S(36));
+            Rectangle plot = new Rectangle(labelWidth, Theme.S(12), Width - labelWidth - Theme.S(18), Height - Theme.S(44));
             if (plot.Width < 10 || plot.Height < 10)
             {
                 return;
@@ -492,7 +492,7 @@ namespace EdgeTrade.Controls
                 if (i % labelEvery == 0 || last)
                 {
                     string label = last && _points[i].Key.Date == DateTime.Today ? "Live" : _points[i].Key.ToString("dd MMM", CultureInfo.InvariantCulture);
-                    Rectangle lr = new Rectangle((int)_coords[i].X - Theme.S(30), plot.Bottom + Theme.S(8), Theme.S(60), Theme.S(16));
+                    Rectangle lr = new Rectangle((int)_coords[i].X - Theme.S(30), plot.Bottom + Theme.S(12), Theme.S(60), Theme.S(16));
                     Theme.DrawText(g, label, axisFont, lr, last ? Theme.Lavender : Theme.Faint, TextFormatFlags.HorizontalCenter);
                 }
             }
@@ -630,7 +630,8 @@ namespace EdgeTrade.Controls
             Color fore = _active ? Theme.Lavender : _hover ? Theme.Text : Theme.Muted;
             Theme.DrawText(g, Glyph, Theme.Icon(11f), new Rectangle(Theme.S(14), 0, Theme.S(20), Height), _active ? Theme.Violet : fore,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
-            Theme.DrawText(g, Text, Font, new Rectangle(Theme.S(44), 0, Width - Theme.S(90), Height), fore,
+            int textRight = string.IsNullOrEmpty(_badge) ? Theme.S(10) : Theme.S(48);
+            Theme.DrawText(g, Text, Font, new Rectangle(Theme.S(44), 0, Width - Theme.S(44) - textRight, Height), fore,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
 
             if (!string.IsNullOrEmpty(_badge))

@@ -83,10 +83,10 @@ namespace EdgeTrade.Forms
             _apiPill = new StatusPill();
             _apiPill.SetStatus("CONNECTING", Theme.Amber);
             _ticker = new TickerStrip();
-            _updated = new TextBlock(string.Empty, Theme.Mono(8.25f), Theme.Muted);
+            _updated = new TextBlock(string.Empty, Theme.Ui(8.5f), Theme.Muted);
             _updated.SingleLine = true;
             _updated.TextAlign = ContentAlignment.MiddleRight;
-            _updated.Width = Theme.S(150);
+            _updated.Width = Theme.S(124);
             _refresh = Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, delegate { RefreshNow(true); });
             _refresh.Compact = true;
             _refresh.Width = _refresh.GetPreferredSize(Size.Empty).Width + Theme.S(8);
@@ -126,7 +126,7 @@ namespace EdgeTrade.Forms
             // ---------------- Sidebar ----------------
             _sidebar = new Panel();
             _sidebar.Dock = DockStyle.Left;
-            _sidebar.Width = Theme.S(264);
+            _sidebar.Width = Theme.S(272);
             _sidebar.BackColor = Theme.Panel;
             _sidebar.Padding = Theme.S(16, 18, 16, 16);
             _sidebar.Paint += delegate (object s, PaintEventArgs e)
@@ -149,7 +149,6 @@ namespace EdgeTrade.Forms
             brandText.AddRange(new TextBlock("EdgeTrade", Theme.DisplayBold(13f), Theme.Text),
                 new TextBlock(account != null && account.IsAdmin ? "Admin console" : "P2P FX exchange", Theme.Ui(8.25f), Theme.Muted));
             brand.Add(brandText, 1f);
-            brand.RowHeight = Theme.S(44);
 
             // Profile card
             RoundedPanel profile = new RoundedPanel();
@@ -173,17 +172,13 @@ namespace EdgeTrade.Forms
             _profileHandle.SingleLine = true;
             names.AddRange(_profileName, _profileHandle);
             who.Add(names, 1f);
-            who.RowHeight = Theme.S(40);
-            RowPanel worth = new RowPanel();
-            worth.CenterVertically = true;
-            _portfolioCaption = new TextBlock("Est. portfolio", Theme.Ui(8.5f), Theme.Muted);
+            StackPanel worth = new StackPanel();
+            worth.Gap = Theme.S(2);
+            _portfolioCaption = new TextBlock("Est. portfolio", Theme.Ui(8.25f), Theme.Muted);
             _portfolioCaption.SingleLine = true;
-            _portfolioValue = new TextBlock("—", Theme.MonoSemibold(9.5f), Theme.Gold);
+            _portfolioValue = new TextBlock("—", Theme.Display(13f), Theme.Gold);
             _portfolioValue.SingleLine = true;
-            _portfolioValue.TextAlign = ContentAlignment.MiddleRight;
-            worth.Add(_portfolioCaption, 1f);
-            worth.Add(_portfolioValue, 1.4f);
-            worth.RowHeight = Theme.S(20);
+            worth.AddRange(_portfolioCaption, _portfolioValue);
             profileStack.AddRange(who, Ui.Divider(), worth);
             profile.Controls.Add(profileStack);
 

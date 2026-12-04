@@ -93,29 +93,10 @@ namespace EdgeTrade.Utils
 
         private static float _scale = -1f;
 
-        /// <summary>
-        /// Makes the process DPI-aware so Windows renders text natively instead of
-        /// bitmap-stretching it (the cause of blurry/pixelated text at 125–150% scaling).
-        /// Call before any window is created.
-        /// </summary>
+        /// <summary>Kept for compatibility; call <see cref="DpiAwareness.Enable"/> first in Main instead.</summary>
         public static void InitializeDpiAwareness()
         {
-            try
-            {
-                // PROCESS_SYSTEM_DPI_AWARE
-                SetProcessDpiAwareness(1);
-            }
-            catch (Exception)
-            {
-                try
-                {
-                    SetProcessDPIAware();
-                }
-                catch (Exception)
-                {
-                    // Older Windows: fall back to default behaviour.
-                }
-            }
+            DpiAwareness.Enable();
         }
 
         /// <summary>Device DPI / 96.</summary>
@@ -125,10 +106,7 @@ namespace EdgeTrade.Utils
             {
                 if (_scale < 0f)
                 {
-                    using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
-                    {
-                        _scale = g.DpiX / 96f;
-                    }
+                    _scale = DpiAwareness.SystemDpi / 96f;
                 }
                 return _scale;
             }
@@ -207,6 +185,24 @@ namespace EdgeTrade.Utils
         public static Font Icon(float points)
         {
             return GetFont(IconFamily, points, FontStyle.Regular);
+        }
+
+        private static readonly Dictionary<string, Font> NativeCache = new Dictionary<string, Font>();
+
+        /// <summary>
+        /// Font for native Win32 controls (TextBox): the same size expressed in device pixels,
+        /// because native edit controls otherwise receive the 96-DPI pixel height.
+        /// </summary>
+        public static Font Native(Font font)
+        {
+            string key = font.Name + "|" + font.SizeInPoints + "|" + (int)font.Style;
+            Font native;
+            if (!NativeCache.TryGetValue(key, out native))
+            {
+                native = new Font(font.FontFamily, font.SizeInPoints * DpiAwareness.SystemDpi / 72f, font.Style, GraphicsUnit.Pixel);
+                NativeCache[key] = native;
+            }
+            return native;
         }
 
         // Common sizes
@@ -432,7 +428,7 @@ namespace EdgeTrade.Utils
         public static void DrawText(Graphics g, string text, Font font, Rectangle bounds, Color color, TextFormatFlags flags)
         {
             TextRenderer.DrawText(g, text ?? string.Empty, font, bounds, color,
-                flags | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                flags | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.NoClipping);
         }
 
         public static Size MeasureText(string text, Font font)
@@ -477,7 +473,7 @@ namespace EdgeTrade.Utils
             FillRounded(g, rect, rect.Height * 0.32f, Blend(surface, tone, 0.24));
             DrawRounded(g, new RectangleF(rect.X + 0.5f, rect.Y + 0.5f, rect.Width - 1f, rect.Height - 1f),
                 rect.Height * 0.32f, Blend(surface, tone, 0.5), 1f);
-            DrawText(g, Initials(name), UiSemibold(Math.Max(7f, rect.Height / ScaleFactor * 0.34f)), rect, tone,
+            DrawText(g, Initials(name), UiSemibold(Math.Max(7f, rect.Height / ScaleFactor * 0.27f)), rect, tone,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
 
@@ -494,12 +490,6 @@ namespace EdgeTrade.Utils
         // ---------------------------------------------------------------
         // Native
         // ---------------------------------------------------------------
-
-        [DllImport("shcore.dll")]
-        private static extern int SetProcessDpiAwareness(int value);
-
-        [DllImport("user32.dll")]
-        private static extern bool SetProcessDPIAware();
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);

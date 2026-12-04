@@ -63,21 +63,20 @@ namespace EdgeTrade.UserControls
             _corridors.EmptyText = "No trades yet.";
             _corridors.AddColumn("pair", "Corridor", 14, CellKind.MonoBold, false);
             _corridors.AddColumn("trades", "Trades", 9, CellKind.Mono, true);
-            _corridors.AddColumn("volume", "Volume (BDT)", 18, CellKind.Mono, true);
-            _corridors.AddColumn("last", "Last trade", 14, CellKind.Muted, true);
+            _corridors.AddColumn("volume", "Volume (BDT)", 18, CellKind.TwoLine, true);
 
             _feed = new ThemedGrid();
             _feed.RowTemplate.Height = Theme.S(40);
             _feed.MaxVisibleRows = 12;
             _feed.EmptyText = "No activity yet.";
-            _feed.AddColumn("time", "Time", 13, CellKind.Muted, false);
-            _feed.AddColumn("actor", "Actor", 11, CellKind.Text, false);
-            _feed.AddColumn("action", "Event", 52, CellKind.Text, false);
-            _feed.AddColumn("level", "Level", 10, CellKind.Badge, true);
+            _feed.AddColumn("time", "Time", 11, CellKind.Muted, false);
+            _feed.AddColumn("actor", "Actor", 13, CellKind.Text, false);
+            _feed.AddColumn("action", "Event", 50, CellKind.Text, false);
+            _feed.AddColumn("level", "Level", 15, CellKind.Badge, true);
 
             RowPanel lower = new RowPanel();
             lower.Gap = Theme.S(18);
-            lower.Add(Ui.GridCard("Top corridors", null, _corridors), 1f);
+            lower.Add(Ui.GridCard("Top corridors", null, _corridors), 1.25f);
             lower.Add(Ui.GridCard("Live system audit feed", new BadgeLabel("auto-logged", Theme.Violet), _feed), 2f);
 
             Page.AddRange(header, kpis, lower);
@@ -115,8 +114,7 @@ namespace EdgeTrade.UserControls
                 int index = _corridors.AddRow(row,
                     DbHelper.GetString(row, "Pair"),
                     DbHelper.GetInt(row, "Trades").ToString(CultureInfo.InvariantCulture),
-                    Ui.Amount(DbHelper.GetDecimal(row, "VolumeBdt")),
-                    Ui.TimeAgo(DbHelper.GetDateTime(row, "LastTrade")));
+                    new GridTwoLine(Ui.Amount(DbHelper.GetDecimal(row, "VolumeBdt")), "last " + Ui.TimeAgo(DbHelper.GetDateTime(row, "LastTrade")), Theme.Text));
                 _corridors.Rows[index].Cells["pair"].Style.ForeColor = Theme.Lavender;
             }
 

@@ -80,7 +80,7 @@ namespace EdgeTrade.UserControls
             _amountFilter.Width = Theme.S(250);
             _amountFilter.TextChanged += delegate { RenderBook(); };
 
-            _benchmark = new TextBlock(string.Empty, Theme.Mono(9f), Theme.Lavender);
+            _benchmark = new TextBlock(string.Empty, Theme.Ui(9.25f), Theme.Lavender);
             _benchmark.SingleLine = true;
             FlatButton refresh = Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, delegate { Reload(); });
 
@@ -209,7 +209,7 @@ namespace EdgeTrade.UserControls
             _benchmark.Text = bench > 0m
                 ? "API benchmark  1 " + _currency + " = " + Ui.Rate(bench) + " " + pricing + "   ·   band "
                   + Ui.Rate(PriceBandViolationException.CalculateLowerBound(bench, _bandPct)) + " – "
-                  + Ui.Rate(PriceBandViolationException.CalculateUpperBound(bench, _bandPct)) + "   ·   " + Ui.RateStatus()
+                  + Ui.Rate(PriceBandViolationException.CalculateUpperBound(bench, _bandPct))
                 : "No live rate for " + _currency;
 
             _gridTitle.Text = BuyTab

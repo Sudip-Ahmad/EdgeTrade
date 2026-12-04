@@ -151,10 +151,10 @@ namespace EdgeTrade.Forms
             Font mark = Theme.DisplayBold(26f);
             Size edge = Theme.MeasureText("Edge", mark);
             Size trade = Theme.MeasureText("Trade", mark);
-            int mx = (client.Width - edge.Width - trade.Width) / 2;
+            int split = client.Width / 2 - (trade.Width - edge.Width) / 2;
             int my = Theme.S(252);
-            Theme.DrawText(g, "Edge", mark, new Rectangle(mx, my, edge.Width + 4, edge.Height), Theme.Text, TextFormatFlags.Left);
-            Theme.DrawText(g, "Trade", mark, new Rectangle(mx + edge.Width, my, trade.Width + 4, trade.Height), Theme.Violet, TextFormatFlags.Left);
+            Theme.DrawText(g, "Edge", mark, new Rectangle(0, my, split, edge.Height), Theme.Text, TextFormatFlags.Right);
+            Theme.DrawText(g, "Trade", mark, new Rectangle(split, my, client.Width - split, trade.Height), Theme.Violet, TextFormatFlags.Left);
 
             Theme.DrawText(g, "Peer-to-peer currency exchange with escrow protection", Theme.Ui(9.5f),
                 new Rectangle(0, my + edge.Height + Theme.S(4), client.Width, Theme.S(22)), Theme.Muted, TextFormatFlags.HorizontalCenter);
@@ -219,7 +219,7 @@ namespace EdgeTrade.Forms
                         g.SetClip(clip);
                     }
                     g.TranslateTransform(centerX, centerY);
-                    g.ScaleTransform(Math.Max(0.05f, Math.Abs(cos)) * (cos < 0 ? -1f : 1f), 1f);
+                    g.ScaleTransform(Math.Max(0.05f, Math.Abs(cos)), 1f);
                     float logo = diameter * 0.74f;
                     g.DrawImage(Theme.Logo, -logo / 2f, -logo / 2f, logo, logo);
                     g.Restore(state);

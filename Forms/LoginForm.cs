@@ -67,10 +67,9 @@ namespace EdgeTrade.Forms
             wordmark.AddRange(new TextBlock("EdgeTrade", Theme.DisplayBold(17f), Theme.Text),
                 new TextBlock("P2P multi-currency escrow exchange", Theme.Ui(8.75f), Theme.Muted));
             logoRow.Add(wordmark, 1f);
-            logoRow.RowHeight = Theme.S(60);
 
-            TextBlock headline1 = new TextBlock("Trade global currencies directly,", Theme.DisplayBold(22f), Theme.Text);
-            TextBlock headline2 = new TextBlock("with escrow protection.", Theme.DisplayBold(22f), Theme.Violet);
+            TextBlock headline1 = new TextBlock("Trade global currencies directly,", Theme.DisplayBold(20f), Theme.Text);
+            TextBlock headline2 = new TextBlock("with escrow protection.", Theme.DisplayBold(20f), Theme.Violet);
             StackPanel headline = new StackPanel();
             headline.Gap = 0;
             headline.AddRange(headline1, headline2);
@@ -88,7 +87,7 @@ namespace EdgeTrade.Forms
             ratesStack.Gap = Theme.S(14);
             RowPanel ratesHeader = new RowPanel();
             ratesHeader.CenterVertically = true;
-            TextBlock ratesTitle = new TextBlock("Live reference rates  ·  priced in BDT", Theme.UiSemibold(9.5f), Theme.Text);
+            TextBlock ratesTitle = new TextBlock("Live reference rates (BDT)", Theme.UiSemibold(9.5f), Theme.Text);
             ratesTitle.SingleLine = true;
             ratesHeader.Add(ratesTitle, 1f);
             _apiPill = new StatusPill();
@@ -96,7 +95,7 @@ namespace EdgeTrade.Forms
             ratesHeader.AddFixed(_apiPill);
             ratesHeader.RowHeight = Theme.S(28);
             _rateTiles = new WrapGrid();
-            _rateTiles.MinTileWidth = Theme.S(118);
+            _rateTiles.MinTileWidth = Theme.S(104);
             _rateTiles.MaxColumns = 4;
             _rateTiles.Gap = Theme.S(10);
             _rateTiles.TileHeight = Theme.S(70);
@@ -156,7 +155,6 @@ namespace EdgeTrade.Forms
             registerRow.Add(newHere, 1f);
             FlatButton register = Ui.Button("Create an account", ButtonVariant.Link, null, delegate { OpenRegister(); });
             registerRow.AddFixed(register);
-            registerRow.RowHeight = Theme.S(30);
 
             form.AddRange(
                 new TextBlock("Welcome back", Theme.Display(17f), Theme.Text),

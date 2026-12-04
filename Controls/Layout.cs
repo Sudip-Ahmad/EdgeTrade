@@ -556,6 +556,13 @@ namespace EdgeTrade.Controls
             }
             int width = Math.Max(Theme.S(320), ClientSize.Width - Padding.Horizontal);
             int height = LayoutUtil.DesiredHeight(_content, width);
+            if (!VerticalScroll.Visible && height + Padding.Vertical > ClientSize.Height)
+            {
+                // A vertical scrollbar is about to appear: leave room so no horizontal one does.
+                width = Math.Max(Theme.S(320), width - SystemInformation.VerticalScrollBarWidth);
+                height = LayoutUtil.DesiredHeight(_content, width);
+            }
+            HorizontalScroll.Visible = false;
             _content.SetBounds(Padding.Left + AutoScrollPosition.X, Padding.Top + AutoScrollPosition.Y, width, height);
             AutoScrollMinSize = new Size(0, height + Padding.Vertical);
         }
