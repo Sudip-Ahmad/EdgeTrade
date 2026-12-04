@@ -90,5 +90,10 @@ namespace EdgeTrade.Forms
         {
             SignOut();
         }
+
+        private void designer62_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }
