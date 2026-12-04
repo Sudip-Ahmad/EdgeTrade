@@ -5,6 +5,10 @@
 >
 > Everything below was checked against the actual source code in this repository. Class and method names are
 > exact, so you can open the file and point at the line during your viva.
+>
+> **Contents:** Section 1 big picture · Section 2 build guide · Section 3 built-in .NET reference · Section 4 viva cheat
+> sheet · **Section 5 button-by-button backend trace**: every click, the methods it calls, the exact SQL it sends, the
+> tables it changes, and every error message it can show.
 
 ---
 
@@ -2268,3 +2272,989 @@ You can never spend escrowed money, and withdrawals only use Available.
 | How do you avoid freezing the UI? | `async`/`await` + `Task.Run` for database and HTTP work; a `Timer` instead of loops; `BeginInvoke` to update controls from background events. |
 | Where is DPI handling? | `DpiAwareness.Enable()` first in `Main`; every size goes through `Theme.S()`; native text boxes get pixel-sized fonts through `Theme.Native()`. |
 
+---
+
+# SECTION 5 — Button-by-Button Backend Trace (every click, end to end)
+
+This section answers one question for **every clickable thing in EdgeTrade**: *when I click this, exactly which code
+runs, which SQL is sent, which tables change, and what do I see afterwards?*
+
+Each entry uses the same layout:
+
+* **Where:** the screen and the button's position.
+* **Wiring:** how the click reaches C# code (file and line).
+* **Steps:** the methods called, in order.
+* **SQL:** every statement sent to `EdgeTradeDB`, in order. **R** = read, **W** = write.
+* **Transaction:** whether the statements run inside one `SqlTransaction` (all-or-nothing).
+* **Errors:** every message the user can see, and which code produces it.
+* **After:** what the screen does when it succeeds.
+
+Controls marked **UI only** never touch the database or the internet.
+
+## 5.0 Shared machinery (read once, referenced everywhere)
+
+### [CLICK] How a click becomes a C# method call
+
+1. Windows sends a mouse message to the control under the cursor.
+2. WinForms turns it into a call to the control's `OnClick` / `OnMouseDown` / `OnMouseClick` method.
+3. That method raises a C# **event**, and the event calls every method attached to it with `+=`.
+
+EdgeTrade has six kinds of clickable things:
+
+| Kind | Control | How the click reaches your code |
+|---|---|---|
+| Normal button | `FlatButton` (`Controls/FlatButton.cs`) | `OnClick` → (ignored if `!Enabled`) → `base.OnClick(e)` raises **`Click`** → the handler passed to `Ui.Button(text, variant, icon, handler)`, which did `button.Click += handler` |
+| Button inside a grid row | `GridButton` drawn by `ThemedGrid` (`Controls/ThemedGrid.cs`) | `OnMouseClick` → `HitTest(x, y)` finds the row and cell → `HitButton` checks the click is inside a drawn button → raises **`ButtonClick`** with `GridButtonEventArgs(rowIndex, Command, Rows[row].Tag)`. `Command` is a string such as `"trade"` or `"approve"`; `RowTag` is the object stored when the row was added (a `MarketOrder`, `DataRow` or currency code). |
+| Button painted on a card | `WalletCard`, `OrderCard`, `WatcherCard` | `OnMouseClick` → checks whether the click point is inside the remembered button rectangle (`_depositRect`, `ActionRect`) → raises a custom event (`DepositClicked`, `WithdrawClicked`, `ActionClicked`) |
+| Clickable text inside a text box | `ThemedTextBox` suffix ("Show", "Max", "Use API rate") | `OnMouseDown` → if the click is inside `_suffixRect`, raise **`SuffixClick`** |
+| Switches, chips, toggles, sliders | `SegmentedSwitch`, `ChipStrip`, `ToggleSwitch`, `ThemedSlider` | `OnMouseDown` / `OnClick` changes the value → raises `SelectedIndexChanged` / `SelectedChanged` / `CheckedChanged`. The slider raises `ValueChanged` while dragging and **`ValueCommitted` on mouse-up**. |
+| Dropdown | `ThemedDropDown` | `OnClick` → `ShowPopup()` opens a `ToolStripDropDown` with a search box and a list. Choosing an item calls `Select(item, true)`, which raises **`SelectionChanged`**. |
+
+Pressing **Enter** clicks the dialog's `AcceptButton`, and **Esc** cancels any dialog (`ModalBase.OnKeyDown`).
+
+### [MODAL] How every dialog opens and returns
+
+Every dialog is opened the same way, with `using (X modal = new X(...)) { if (modal.ShowModal(FindForm()) == DialogResult.OK) { ... } }`:
+
+1. `ModalBase.ShowModal(owner)` creates a borderless black `Form` with `Opacity = 0.55`, sized over the owner window
+   (the dimmed backdrop), and shows it.
+2. It calls `ShowDialog(backdrop)`. The calling code **stops on this line** until the dialog closes.
+3. Inside the dialog, a successful action sets `DialogResult = DialogResult.OK; Close();`.
+   **Cancel**, the **✕** button and **Esc** set `DialogResult.Cancel`.
+4. The backdrop closes and the owner window is re-activated.
+5. Back in the caller, `== DialogResult.OK` decides whether to show a success toast and refresh.
+   The `using` block then disposes the dialog.
+
+### [TXN] How a transaction runs
+
+`DbHelper.ExecuteInTransaction` (or `RunInTransaction`) does this:
+
+1. Opens a `SqlConnection` (taken from the connection pool).
+2. `BeginTransaction(IsolationLevel.ReadCommitted)`.
+3. Runs the repository's code. Every command receives the same `conn` and `tx`.
+4. **`Commit()`** if no exception happened.
+5. Otherwise **`Rollback()`** and re-throw the *original* exception up to the form, whose `catch` shows the message.
+
+**Nothing is half-saved.** The audit-log line written inside the transaction is rolled back too.
+
+### [REFRESH] What "refresh everything" means
+
+Most successful actions end with `NotifyDataChanged()` (`UserControls/ViewBase.cs`), which calls
+`ShellFormBase.RefreshAllViews()`:
+
+1. Every page that has been opened so far is marked **stale** (`MarkStale()`). It reloads the next time you open it.
+2. The **visible** page reloads immediately: `Activate()` → `SafeReload()` → that page's `LoadData()` (queries in
+   the table below).
+3. `RefreshChrome()` updates the sidebar and status bar:
+   * `DbHelper.TestConnection` opens a connection, which sets "● Connected to EdgeTradeDB" or "Database offline";
+   * `RefreshPortfolio` runs `WalletRepository.GetWallets` — **R** `SELECT … FROM dbo.Wallets w INNER JOIN dbo.Users u … WHERE w.UserId = @UserId`,
+     then values every wallet at the live rate and divides by your pricing currency's rate (the gold "Est.
+     portfolio" figure);
+   * **trader** nav badge: **R** `SELECT (SELECT COUNT(*) FROM dbo.MarketOrders WHERE CreatorUserId = @U AND Status IN ('Open','PartiallyFilled')) + (SELECT COUNT(*) FROM dbo.TargetWatchers WHERE UserId = @U AND Status = 'Watching')`
+     gives the gold number on **My orders**;
+   * **admin** nav badge: **R** `SELECT COUNT(*) FROM dbo.DepositRequests WHERE Status = 'Pending'` gives the coral
+     number on **Approvals**.
+
+If the page's query throws a `SqlException`, `SafeReload` catches it and shows the error toast "Could not load data: …"
+instead of crashing.
+
+### [LOAD] What each page reads when it (re)loads
+
+| Page | `LoadData()` runs | SQL (all **R**, no transaction) |
+|---|---|---|
+| Marketplace | `AdminRepository.GetPlatformSettings`, then `ReloadBook` | `SELECT … FROM dbo.PlatformSettings WHERE SettingId = 1`; `GetAdvertiserStats`: `SELECT u.UserId, u.FullName, u.Username, (SELECT COUNT(*) FROM dbo.Trades …) AS TradeCount, (SELECT COUNT(*) FROM dbo.MarketOrders …) AS AdCount, (… Status <> 'Cancelled') AS KeptCount FROM dbo.Users u`; order book: `SELECT o.…, u.Username FROM dbo.MarketOrders o INNER JOIN dbo.Users u … WHERE o.OrderSide = @Side AND o.QuoteCurrency = @Quote AND o.Status IN ('Open','PartiallyFilled') AND o.RemainingQuantity > 0 AND u.Status = 'Active' AND (@Base IS NULL OR o.BaseCurrency = @Base) ORDER BY o.OfferedRate ASC/DESC, o.CreatedAt ASC` |
+| Wallets | `GetWallets`, `GetWalletRequests` | the wallets query above; `SELECT 'D-'+… FROM dbo.DepositRequests WHERE UserId = @UserId UNION ALL SELECT 'W-'+… FROM dbo.Withdrawals WHERE UserId = @UserId ORDER BY CreatedAt DESC` |
+| My orders | `GetOrdersByUser(userId, true)`, `GetTargetWatchers` | `SELECT o.… FROM dbo.MarketOrders o INNER JOIN dbo.Users u … WHERE o.CreatorUserId = @UserId ORDER BY o.CreatedAt DESC`; `SELECT t.…, CAST(b.LastApiRateToBdt / q.LastApiRateToBdt AS DECIMAL(18,6)) AS CurrentRate FROM dbo.TargetWatchers t JOIN dbo.Currencies b … JOIN dbo.Currencies q … WHERE t.UserId = @UserId` |
+| Analytics | `GetRateHistoryToBdt(31)`, `GetBestPrices(pricing)` | `SELECT CurrencyCode, RateDate, RateToBdt FROM dbo.CurrencyRateHistory WHERE RateDate >= DATEADD(DAY, -@Days, CAST(GETDATE() AS DATE))`; `SELECT o.BaseCurrency, MIN(CASE WHEN o.OrderSide = 'SellOffer' …) AS BestAsk, MAX(CASE WHEN o.OrderSide = 'BuyBid' …) AS BestBid … GROUP BY o.BaseCurrency` |
+| Ledger | `TradeRepository.GetLedger` | Trades (`'T-'`) `UNION ALL` DepositRequests (`'D-'`) `UNION ALL` Withdrawals (`'W-'`) for the user, `ORDER BY At DESC` |
+| Settings | (nothing from SQL) | fills the boxes from `Session.CurrentUser` in memory |
+| Admin dashboard | `GetDashboardStats`, `GetAllUsers`, `GetPlatformSettings`, `GetTopCorridors(6)`, `AuditRepository.GetRecent(40)` | one `SELECT` with 10 scalar sub-queries (traders, active, suspended, open orders, trades, trades today, pending deposits, volume BDT, escrow BDT, fees); users with portfolio, open ads and trade count; settings; `SELECT TOP (@Top) … GROUP BY t.BaseCurrency, t.QuoteCurrency ORDER BY VolumeBdt DESC`; `SELECT TOP (@Top) … FROM dbo.AuditLogs ORDER BY CreatedAt DESC, LogId DESC` |
+| Approvals | `GetPendingDepositRequests` or `GetDepositRequests(null)` | `SELECT d.…, u.Username, u.FullName, a.Username AS ReviewedBy FROM dbo.DepositRequests d INNER JOIN dbo.Users u … LEFT JOIN dbo.Users a … WHERE (@Status IS NULL OR d.Status = @Status) ORDER BY d.RequestedAt ASC` |
+| Market config | `GetPlatformSettings`, `GetAllCurrencies` | settings; `SELECT CurrencyCode, CurrencyName, Symbol, LastApiRateToBdt, IsActive, UpdatedAt FROM dbo.Currencies ORDER BY CurrencyCode` |
+| Moderation | `GetAllUsers`, `GetAllActiveOrders` | users with sub-queries; `SELECT o.…, CAST(b.LastApiRateToBdt / q.LastApiRateToBdt AS DECIMAL(18,6)) AS BenchmarkRate … WHERE o.Status IN ('Open','PartiallyFilled')` |
+
+### [RATES] What a live-rate refresh does (used by the Refresh button, the 30-second timer, PostAd and trades)
+
+`LiveRateStore.RefreshAsync()`:
+
+1. If a download is already running, return that same task. Two simultaneous clicks produce **one** HTTP call.
+2. `LiveApiRateService.FetchLatestRatesInBdtAsync()`:
+   * **HTTP** `GET https://open.er-api.com/v6/latest/USD` (TLS 1.2, 6-second timeout);
+   * parse the JSON with `JavaScriptSerializer` and check `"result": "success"`;
+   * **R** `SELECT CurrencyCode, LastApiRateToBdt FROM dbo.Currencies WHERE IsActive = 1`;
+   * convert "units per USD" into "BDT per unit" for every active currency;
+   * **Transaction** `PersistRates`, for each currency:
+     * **W** `UPDATE dbo.Currencies SET LastApiRateToBdt = @Rate, UpdatedAt = GETDATE() WHERE CurrencyCode = @Code`;
+     * **W** `UPDATE dbo.CurrencyRateHistory SET RateToBdt = @Rate … WHERE CurrencyCode = @Code AND RateDate = today; IF @@ROWCOUNT = 0 INSERT INTO dbo.CurrencyRateHistory …`.
+
+     A failed database write is ignored: the live rates still work for this session.
+   * **If anything fails** (no internet, timeout, bad JSON): `OfflineMockRateService` **R** `SELECT CurrencyCode, LastApiRateToBdt, UpdatedAt FROM dbo.Currencies WHERE IsActive = 1`.
+     If the database is also down, it uses 5 built-in rates. `IsLiveApiConnected = false`.
+3. Store the dictionary under `lock`, then raise **`LiveRateStore.RatesUpdated`**.
+4. Every open window's `Rates_Updated` handler calls `BeginInvoke(...)` to get back onto the UI thread, then:
+   * redraws the ribbon: pill **LIVE API** (mint) or **OFFLINE CACHE** (amber), ticker, "Updated HH:mm:ss";
+   * recomputes the portfolio;
+   * calls `OnRatesUpdated()` on every cached page, which recolours the vs. API %, re-centres the band, and redraws
+     KPIs, the chart and the matrix.
+
+`RefreshIfStaleAsync(30 s)` is the same, but does nothing if the rates are live and younger than 30 seconds.
+
+---
+
+## 5.1 Splash screen (`Forms/SplashForm.cs`)
+
+The splash has **no buttons**. It runs by itself:
+
+* `OnShown`:
+  * `_ratesTask = LiveRateStore.RefreshAsync()` (see [RATES]);
+  * `_dbTask = Task.Run(...)`, which runs `CurrencyCatalog.Reload()` (**R** `SELECT CurrencyCode, CurrencyName, Symbol, IsActive FROM dbo.Currencies ORDER BY CurrencyCode`)
+    and then `DbHelper.TestConnection` (opens and closes a connection).
+* `Animation_Tick` runs every 16 ms. It turns the coin, moves the progress bar, sets the status text, and **closes the
+  splash** (`DialogResult = OK; Close();`) once both tasks are done and at least 2.4 s have passed, or after 14 s.
+* Control then returns to `Program.Main`, which runs `Application.Run(new LoginForm())`.
+
+## 5.2 Login screen (`Forms/LoginForm.cs`)
+
+#### Sign in (also the **Enter** key)
+
+* **Wiring:** `_signIn = Ui.Button("Sign in", ButtonVariant.Primary, null, btnSignIn_Click)` + `AcceptButton = _signIn`
+  → `btnSignIn_Click` (line 431) → `SignIn()` (line 280).
+* **Steps:**
+  1. `ShowError(null)` hides the old error.
+  2. `Validator.IsRequired(username)` and a non-empty password check. If either fails: **"Enter your username and
+     password."**, and stop.
+  3. The button is disabled and its text set to "Signing in…".
+  4. `await Task.Run(() => _users.Login(username, password))` runs on a background thread.
+  5. `UserRepository.Login`:
+     * **R** `SELECT UserId, FullName, Username, Email, Phone, Role, Status, BaseCurrency, CreatedAt, PasswordHash FROM dbo.Users WHERE Username = @Username;`
+     * `PasswordHasher.Verify(typed, PasswordHash)` (SHA-256 and constant-time compare, in C#, no SQL);
+     * `UserRepository.MapUser(row)` → `User.Create(role, …)` → `new Trader(...)` or `new Admin(...)`.
+  6. The button is re-enabled (in `finally`).
+  7. If the result is `null`: **"Invalid username or password."**; the password is selected and focused.
+  8. If `!user.IsActive`: **"This account has been frozen by an administrator. Contact support."** (Suspended) or
+     **"Your account is pending. Contact an administrator."**
+  9. `Session.Start(user)` stores the user in the static `Session.CurrentUser` and sets `LoginTime = DateTime.Now`.
+  10. `Hide()` hides the login window.
+  11. `using (Form dashboard = user.CreateDashboard()) { result = dashboard.ShowDialog(); }`. This is the
+      **polymorphic** call: `Trader` builds `TraderShellForm`, `Admin` builds `AdminShellForm`. The login code
+      **waits here** for the whole session.
+  12. When the dashboard closes, `Session.Logout()` runs.
+  13. If `result == LoginForm.LogoutResult` (`DialogResult.Retry`, set by **Sign out**): the password is cleared, the
+      rate tiles redrawn, and the login window shown again. Otherwise (window closed with ✕) `Close()` ends
+      `Application.Run` and the program exits.
+* **SQL:** 1 read. **Transaction:** none (read only).
+* **Errors:** a `SqlException` shows **"Cannot reach the database. Make sure LocalDB is running and setup.sql has
+  been run. (…)"**
+
+#### "Show" / "Hide" in the password box (**UI only**)
+
+* `_password.SuffixClick += delegate { … }` (line 144). It flips `UseSystemPasswordChar` (dots on or off) and
+  changes the text to "Hide" or "Show".
+
+#### Create an account
+
+* **Wiring:** `Ui.Button("Create an account", ButtonVariant.Link, null, lnkCreateAccount_Click)` → line 436 →
+  `OpenRegister()` (line 265).
+* **Steps:** `ShowError(null)` → `new RegisterForm()` → [MODAL]. If it returns `OK`:
+  * the username box is filled with `register.RegisteredUsername`;
+  * the password box is cleared and focused;
+  * a green toast: **"Account created — sign in as @name."**
+* All database work happens inside RegisterForm (5.4).
+
+#### Automatic (no click)
+
+* `OnLoad` subscribes to `LiveRateStore.RatesUpdated` and calls `LoadYesterday()`:
+  **R** `SELECT CurrencyCode, RateDate, RateToBdt FROM dbo.CurrencyRateHistory WHERE RateDate >= DATEADD(DAY, -2, …)`.
+  The tiles show today's change against yesterday.
+* Every rate refresh redraws the 8 tiles and the LIVE / OFFLINE pill.
+
+## 5.3 Main window frame (`Forms/ShellFormBase.cs`, `TraderShellForm.cs`, `AdminShellForm.cs`)
+
+#### Refresh (top-right of the ribbon)
+
+* **Wiring:** `_refresh = Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, Refresh_Click)`
+  → `Refresh_Click` (line 508) → `RefreshRates()` → `RefreshNow(true)` (line 355).
+* **Steps:**
+  1. If a refresh is already running (`_refreshing`), stop. Otherwise disable the button.
+  2. `await LiveRateStore.RefreshAsync()` (see [RATES]).
+  3. `RenderRibbon()`.
+  4. `await OnPeriodicRefreshAsync()`, a **virtual** method:
+     * the base version calls `RefreshChrome()` (the database-status line, portfolio and badges; see [REFRESH]);
+     * the **trader** override (`TraderShellForm.OnPeriodicRefreshAsync`) also checks price alerts:
+       `await Task.Run(() => _orders.CheckTargetWatchers(userId, LiveRateStore.Rates))`:
+       * **R** `SELECT WatcherId, BaseCurrency, QuoteCurrency, Direction, TargetRate, Amount FROM dbo.TargetWatchers WHERE UserId = @UserId AND Status = 'Watching'`;
+       * for each one, C# computes the live cross rate. If it is at or below a BuyBelow target, or at or above a
+         SellAbove target: **W** `UPDATE dbo.TargetWatchers SET Status = 'Triggered' WHERE WatcherId = @WatcherId AND Status = 'Watching'`;
+       * for each triggered watcher: an amber toast **"Target reached: 1 USD = … BDT (at or below …). Time to buy
+         500.00 USD."** and **W** `INSERT INTO dbo.AuditLogs …` (stand-alone `AuditRepository.Log`);
+       * if any triggered: a system sound plays and `RefreshAllViews()` runs.
+  5. In `finally`, the button is re-enabled.
+* **Errors:** any exception switches the pill to OFFLINE CACHE and shows the toast **"Rate refresh failed: …"**.
+
+#### The 30-second timer (no click)
+
+* `_refreshTimer.Interval = 30000; _refreshTimer.Tick += delegate { RefreshNow(true); };`, started in `OnLoad`.
+* It does **exactly the same as the Refresh button**, every 30 seconds. It is stopped in `OnFormClosed`.
+
+#### Sign out
+
+* **Wiring:** `Ui.Button("Sign out", ButtonVariant.Danger, Theme.Glyph.SignOut, SignOut_Click)` → line 520 →
+  `SignOut()`, which does `DialogResult = LoginForm.LogoutResult; Close();`.
+* **Steps:** the shell's `ShowDialog()` inside `LoginForm.SignIn` returns `Retry`:
+  * `OnFormClosed` stops the timer and unsubscribes from `RatesUpdated`;
+  * `Session.Logout()`;
+  * the login window reappears.
+* **SQL:** none.
+
+#### Sidebar menu buttons
+
+| Trader menu | Admin menu |
+|---|---|
+| Marketplace, Wallets, My orders, Analytics, Ledger, Settings | Dashboard, Approvals, Market config, Moderation |
+
+* **Wiring:** `AddNav(key, glyph, text, factory)` → `button.Click += delegate { Navigate(key); };` (line 238).
+* **`Navigate(key)`:**
+  * the first time, it calls the factory lambda (e.g. `() => new MarketplaceView()`), sets `view.Shell = this`,
+    docks the page, and adds it to `_content`;
+  * every time, it hides the other pages (`Visible = false`), shows this one, highlights its nav button, sets the
+    window title, and calls `view.Activate()`. That runs `LoadData()` **only if** the page is stale (see [LOAD]).
+* **SQL:** whatever that page's `LoadData` reads, the first time or after a change; otherwise none.
+
+#### Pending deposits KPI card (admin dashboard)
+
+* `kpi.Click += go` (and the same handler on every child control of the card), where
+  `go = delegate { Shell.Navigate("approvals"); }`. It jumps to the Approvals page; **UI only**.
+
+## 5.4 Register dialog (`Forms/RegisterForm.cs`, opened from Login)
+
+#### Create account (also the **Enter** key)
+
+* **Wiring:** `AddFooterButton("Create account", ButtonVariant.Primary, btnCreateAccount_Click)` → line 147 →
+  `Submit()` (line 114).
+* **Steps.** It checks each field in turn and stops at the first error, focusing that box:
+  1. `Validator.IsValidFullName` → **"Enter your full name."**
+  2. `IsValidUsername` (regex `^[A-Za-z0-9_.]{3,30}$`) → **"Username must be 3–30 letters, digits, '_' or '.'."**
+  3. `IsValidEmail` → **"Enter a valid email address."**
+  4. `IsValidPhone` (optional; `^\+?[0-9]{7,15}$`) → **"Phone must be 7–15 digits with an optional leading +."**
+  5. `IsValidPassword` (≥ 4 characters) → **"Password must be at least 4 characters."**
+  6. Password ≠ Confirm → **"Passwords do not match."**
+  7. No pricing currency chosen → **"Choose your pricing currency."**
+
+  Then `Cursor = WaitCursor` and `_users.Register(fullName, username, password, email, phone, baseCurrency)`.
+* **`UserRepository.Register`** validates again on the server side, then runs a **transaction**:
+  1. **R** `SELECT 1 FROM dbo.Users WHERE Username = @Username;` → if found: **"Username 'x' is already taken."**
+  2. **R** `SELECT 1 FROM dbo.Users WHERE Email = @Email AND UserId <> 0;` → if found: **"Email 'x' is already registered."**
+  3. **R** `SELECT 1 FROM dbo.Currencies WHERE CurrencyCode = @Code AND IsActive = 1;` → if missing: **"Currency X is not available on EdgeTrade."**
+  4. **W** `INSERT INTO dbo.Users (FullName, Username, PasswordHash, Email, Phone, Role, Status, BaseCurrency) VALUES (…, 'Trader', 'Active', @BaseCurrency); SELECT CAST(SCOPE_IDENTITY() AS INT);`.
+     The password is stored as `PasswordHasher.Hash(password)`; `SCOPE_IDENTITY` returns the new `UserId`.
+  5. **W** `INSERT INTO dbo.Wallets (UserId, CurrencyCode, AvailableBalance, EscrowLockedBalance) SELECT @UserId, CurrencyCode, 0, 0 FROM dbo.Currencies WHERE IsActive = 1;`.
+     This creates one zero wallet per active currency (60 rows).
+  6. **W** `INSERT INTO dbo.AuditLogs (Actor, Action, Level) VALUES ('system', 'New trader registered: @x (pricing in BDT)', 'success');`.
+     The actor is "system" because nobody is signed in yet.
+  7. Commit.
+* **After:** `RegisteredUsername` is set and `DialogResult = OK`. Back on the Login screen: the username is filled in
+  and a toast appears.
+* **Errors:** `InvalidOperationException` (taken username or email) shows its message; `ArgumentException` shows the
+  first line of its message; `SqlException` shows **"Database error: …"**.
+
+#### Back to sign in / ✕ / Esc
+
+* `btnBackToSignIn_Click` → `Close()`; the ✕ and Esc → `CancelDialog()`. No database call.
+
+#### Show (**UI only**) and the Pricing currency dropdown (**UI only**)
+
+* **Show** → `TogglePasswords()` shows or hides both password boxes.
+* Changing the dropdown → `UpdateHint()`. It reads `LiveRateStore.GetCrossRate(example, code)` **from memory** and
+  writes "…shown in BDT — e.g. 1 USD = 124.8231 BDT".
+
+## 5.5 Marketplace page (`UserControls/MarketplaceView.cs`)
+
+#### Buy | Sell switch (**reads the database**)
+
+* **Wiring:** `_side.SelectedIndexChanged += delegate { RenderBook(); ReloadBook(); };` (line 61).
+* **Steps:** `ReloadBook()`:
+  1. `_orders.GetAdvertiserStats()` (**R**, see [LOAD]);
+  2. on the **Buy** tab, `_orders.GetSellOffers(CurrentUser, _currency)`: **R** the order-book query with
+     `@Side = 'SellOffer'`, `@Quote = your BaseCurrency`, `@Base = the selected currency`, `ORDER BY OfferedRate ASC`
+     (cheapest seller first);
+  3. on the **Sell** tab, `_orders.GetBuyBids(...)`: the same with `@Side = 'BuyBid'` and `ORDER BY OfferedRate DESC`
+     (highest buyer first);
+  4. `RenderBook()` rebuilds the grid rows. Each row's `Tag` is the `MarketOrder` object built by
+     `MarketOrder.Create(...)`, a `SellOfferOrder` or `BuyBidOrder`. The benchmark, band and vs. API % come from
+     `LiveRateStore` in memory.
+* **Errors:** the toast **"Could not load the order book: …"**.
+
+#### Currency chips (USD, EUR, GBP…) and the "All currencies" dropdown
+
+* **Wiring:** `_chips.SelectedChanged += delegate { SelectCurrency(_chips.Selected); };` (line 64) and
+  `_more.SelectionChanged += delegate { SelectCurrency(_more.SelectedValue as string); };` (line 70).
+* **Steps:** `SelectCurrency(code)` (line 178) → sets `_currency` → syncs the dropdown and chips → `ReloadBook()`, with
+  the same SQL as above for the new currency.
+
+#### "Filter by amount" box (**UI only**)
+
+* `_amountFilter.TextChanged += delegate { RenderBook(); };` re-draws the rows **already in memory**, skipping ads
+  whose `EffectiveMinFill`–`EffectiveMaxFill` range does not include the typed amount. No SQL.
+
+#### Refresh (in the filter card)
+
+* **Wiring:** `Ui.Button("Refresh", …, btnRefresh_Click)` → line 374 → `Reload()` → `LoadData()`.
+* **SQL:** settings + advertiser stats + order book (see [LOAD]). It does **not** download new API rates; the ribbon's
+  Refresh does that.
+
+#### My ads
+
+* **Wiring:** `btnMyAds_Click` (line 361) → `if (Shell != null) { Shell.Navigate("orders"); }`. It opens My orders;
+  **UI only** (plus that page's load).
+
+#### + Post ad
+
+* **Wiring:** `btnPostAd_Click` (line 369) → `PostAd()` (line 345) → `new PostAdModal(!BuyTab, _currency)`. On the
+  **Sell** tab the dialog starts on "I want to sell", and with the selected currency. Then [MODAL].
+* **After `OK`:** the toast **"Ad #48 is live and its funds are locked in escrow."** and [REFRESH].
+* All database work: see 5.10.
+
+#### Buy USD / Sell USD (button in each ad row)
+
+* **Wiring:** `_grid.ButtonClick += Grid_ButtonClick;` (line 112). The button was created with
+  `new GridButton("Buy USD", ButtonVariant.Buy, "trade")`.
+* **Steps** (`Grid_ButtonClick`, line 289):
+  1. `MarketOrder order = e.RowTag as MarketOrder;`. The row remembers its order object, so there is no lookup by
+     text.
+  2. Since `Command == "trade"`, it looks up the advertiser's stats.
+  3. It creates `new BuyFromSellerModal(order, stats)` on the Buy tab or `new SellToBuyerModal(order, stats)` on the
+     Sell tab. Both are stored in a `TakeOrderModalBase` variable (**polymorphism**). Then [MODAL] (see 5.11).
+  4. If `OK`:
+     * the toast **"Purchase complete — trade T-00008 settled."** (or "Sale complete");
+     * `ReceiptModal.ForTrade(modal.TradeId, userId)` (see 5.18), shown with `ShowModal`;
+     * [REFRESH].
+
+#### Cancel (button on **your own** ad row, shown instead of Buy/Sell)
+
+* **Wiring:** the same `Grid_ButtonClick`, with `Command == "cancel"` → `CancelOwn(order)` (line 322).
+* **Steps:**
+  1. `ConfirmModal.Ask(…, "Cancel ad #38", "Cancel your EUR/BDT ad? 300.00 EUR will be released from escrow back to
+     your Available balance.", "Cancel ad", Danger)`. If you answer No, stop.
+  2. `_orders.CancelOrder(order.OrderId, userId)` runs a **transaction**:
+     * **R** `SELECT o.… FROM dbo.MarketOrders o WITH (UPDLOCK, ROWLOCK) WHERE o.OrderId = @OrderId;`. This locks the
+       row so nobody can fill it while it is being cancelled. If it is missing: **"Order #x was not found."**
+     * if the creator is not you: **"You can only cancel your own orders."** (`UnauthorizedAccessException`);
+     * if it is no longer active: **"Order #x is already Filled/Cancelled."**;
+     * **W** `UPDATE dbo.Wallets SET EscrowLockedBalance = EscrowLockedBalance - @Amount, AvailableBalance = AvailableBalance + @Amount, UpdatedAt = GETDATE() WHERE UserId = @UserId AND CurrencyCode = @Code AND EscrowLockedBalance >= @Amount;`.
+       This is `ReleaseEscrow`. If 0 rows change: **"Escrow balance for X is lower than the amount to release."**
+     * **W** `UPDATE dbo.MarketOrders SET Status = 'Cancelled', EscrowLockedAmount = 0 WHERE OrderId = @OrderId;`
+     * **W** `INSERT INTO dbo.AuditLogs … 'Cancelled ad #38 (EUR/BDT) and released 300.00 EUR from escrow', 'info'`;
+     * Commit.
+  3. The toast **"Ad #38 cancelled — 300.00 EUR released."** and [REFRESH].
+* **Errors:** any exception shows its message in a red toast.
+
+## 5.6 Wallets page (`UserControls/WalletsView.cs`)
+
+#### Deposit (header, gold)
+
+* **Wiring:** `btnDeposit_Click` (line 371) → `Deposit(CurrentUser.BaseCurrency)` (line 202) →
+  `new DepositRequestModal(code)` → [MODAL] (see 5.13).
+* **After `OK`:** the toast **"Deposit request submitted: 20,000.00 BDT via bKash. It will be credited after admin
+  review."** and [REFRESH].
+
+#### Withdraw (header)
+
+* **Wiring:** `btnWithdraw_Click` (line 366) → `Withdraw("BDT")` (line 214) → `new WithdrawModal("BDT")` → [MODAL]
+  (see 5.14).
+* **Note:** the header button always opens with **BDT** pre-selected, whatever your pricing currency. You can change
+  it inside the dialog, and each card's own Withdraw button pre-selects that card's currency.
+* **After `OK`:** the toast **"Withdrawal sent: 5,000.00 BDT to bKash 017….."** and [REFRESH].
+
+#### + Deposit / Withdraw on each wallet card
+
+* **Wiring:** `card.DepositClicked += delegate { Deposit(wallet.CurrencyCode); };` and
+  `card.WithdrawClicked += delegate { Withdraw(wallet.CurrencyCode); };` (lines 189–190).
+* The card's `OnMouseClick` checks which painted rectangle was hit and raises the matching event. The methods are the
+  same as the header buttons, but pre-select **that card's currency**.
+
+#### "Search currencies" box and the "Hide zero balances" toggle (**UI only**)
+
+* `_search.TextChanged` and `_hideEmpty.CheckedChanged` → `RenderCards()`. It filters the wallets **already loaded**:
+  disposes the old cards, then adds new `WalletCard`s. No SQL.
+
+## 5.7 My orders page (`UserControls/MyOrdersView.cs`)
+
+#### Tabs: Sell ads / Buy ads / Watchers / History (**UI only**)
+
+* `_tabs.SelectedIndexChanged += delegate { Render(); };`. It re-draws from the `_all` and `_watchers` data already
+  loaded. No SQL.
+
+#### Cancel ad & release escrow (on each OrderCard)
+
+* **Wiring:** `card.ActionClicked += delegate { CancelOrder(captured); };` (line 142) → `CancelOrder(order)`
+  (line 198).
+* **Steps:** identical to the Marketplace's own-ad **Cancel** (5.5): a `ConfirmModal`, then the
+  `MarketOrderRepository.CancelOrder` transaction (lock row, `ReleaseEscrow`, set `Cancelled`, audit), then the toast
+  "Ad #38 cancelled — 300.00 EUR released." and [REFRESH].
+
+#### Remove (on each Watching WatcherCard)
+
+* **Wiring:** `card.ActionClicked += delegate { RemoveWatcher(id); };` (line 161) → `RemoveWatcher` (line 219).
+* **SQL** (no transaction; one statement):
+  **W** `UPDATE dbo.TargetWatchers SET Status = 'Cancelled' WHERE WatcherId = @WatcherId AND UserId = @UserId AND Status = 'Watching';`.
+  If 0 rows change: **"Watcher #x is not active or does not belong to you."**
+* **After:** the toast **"Watcher removed."** and `Reload()` of this page only.
+
+#### Target watcher (header, gold)
+
+* **Wiring:** `btnTargetWatcher_Click` (line 452) → `NewWatcher()` (line 246) → `new TargetOrderModal(null)` →
+  [MODAL] (see 5.15).
+* **After `OK`:** the toast **"Watcher active: Buy USD at 123.5749 BDT."**, a switch to the **Watchers** tab, and
+  `Reload()`.
+
+#### + Post ad (header)
+
+* **Wiring:** `btnPostAd_Click` (line 457) → `PostAd()` (line 233) → `new PostAdModal(tab != BuyTab, null)` →
+  [MODAL] (see 5.10).
+* **After `OK`:** a toast, a switch to the **Sell ads** or **Buy ads** tab to match what you posted, and [REFRESH].
+
+## 5.8 Analytics page (`UserControls/AnalyticsView.cs`)
+
+#### Set target rate (header, gold)
+
+* **Wiring:** `btnSetTargetRate_Click` (line 369) → `NewWatcher()` (line 353) →
+  `new TargetOrderModal(the charted currency)` → [MODAL] (see 5.15).
+* **After `OK`:** the toast **"Watcher active: … Find it under My orders."** and [REFRESH].
+
+#### ⇄ swap button in the converter (**UI only**)
+
+* `btnSwap_Click` (line 374) swaps `_convFrom.SelectedValue` and `_convTo.SelectedValue`, then calls
+  `RenderConverter()`. The result is `amount × LiveRateStore.GetCrossRate(from, to)`, all from memory.
+
+#### Currency dropdown, 7D | 30D switch, converter inputs and the "Search 60 currencies" box (**UI only**)
+
+* These call `RenderChart()`, `RenderConverter()` and `RenderTable()`. Everything is computed from the history
+  dictionary loaded in `LoadData`, plus `LiveRateStore` for today's point. No SQL until the page reloads.
+
+## 5.9 Ledger page (`UserControls/LedgerView.cs`)
+
+#### Search box and type filter (**UI only**)
+
+* `Render()` filters the `DataTable` already loaded by `GetLedger` (type, then ID / pair / counterparty text).
+
+#### Receipt (button in each row)
+
+* **Wiring:** `_grid.ButtonClick += Grid_ButtonClick;` (line 72); the handler is at line 146.
+* **Steps:** `DataRow row = e.RowTag as DataRow;` → `ReceiptModal.ForLedgerRow(row, userId)`:
+  * **trade rows** (`Kind = "Trade"`): `ForTrade(RefId, userId)` → **R** the receipt query (see 5.18);
+  * **deposit / withdrawal rows**: the receipt is built **from the row in memory**, with no extra SQL.
+
+  Then `ShowModal`.
+
+## 5.10 Post ad dialog (`Forms/PostAdModal.cs`)
+
+#### "I want to buy | I want to sell" switch (**UI + one wallet read**)
+
+* `_side.SelectedIndexChanged += delegate { OnSideChanged(); };` (line 66). It changes the button to
+  "Post sell ad" (coral) or "Post buy ad" (mint) and changes the payout label.
+* Then `UpdateAvailable()` → `_wallets.GetWallet(userId, escrowCurrency)`:
+  **R** `SELECT w.WalletId, w.UserId, w.CurrencyCode, w.AvailableBalance, w.EscrowLockedBalance, w.UpdatedAt FROM dbo.Wallets w WHERE w.UserId = @UserId AND w.CurrencyCode = @Code;`.
+  For a sell ad that is the currency you sell; for a buy ad, your pricing currency.
+* Then `UpdatePreview()`, which is **UI only**.
+
+#### Currency dropdown
+
+* `SelectionChanged += delegate { UseApiRate(); UpdateAvailable(); UpdatePreview(); };` (line 72). It fills the
+  price with the live benchmark (memory) and reads the wallet as above.
+
+#### Use API rate (suffix in the price box) and Max (suffix in the quantity box) (**UI only**)
+
+* **Use API rate** → `UseApiRate()` (line 214). It writes `LiveRateStore.GetCrossRate(target, yourCurrency)` into the
+  price box, with 2 decimals if ≥ 10, 4 if ≥ 1, otherwise 6.
+* **Max** → `FillMax()` (line 223):
+  * sell: all your Available balance of that currency;
+  * buy: Available ÷ price.
+
+  Both round down to 2 decimals.
+
+#### Typing in Price or Quantity (**UI only**)
+
+* `UpdatePreview()`. It recomputes:
+  * the band text `PriceBandViolationException.CalculateLowerBound/UpperBound(bench, _bandPct)`;
+  * `CurrencyConverter.DeviationPercent`, shown as "+0.15% vs. live API · within the ±5.0% band" (mint) or
+    "· outside the allowed band" (coral, with a red border on the price box);
+  * the escrow and payout lines;
+  * a red border on Quantity when it needs more than your Available balance.
+
+#### Post sell ad / Post buy ad
+
+* **Wiring:** `AddFooterButton("Post ad", ButtonVariant.Primary, btnPostAd_Click)` → line 358 → `Submit()`
+  (line 291, `async void`).
+* **UI checks:**
+  * **"Choose a currency."**
+  * **"Enter a price greater than zero."**
+  * **"Enter a quantity greater than zero."**
+  * **"Max per trade must be a positive number."** An empty Max means the full quantity.
+  * **"Min per trade must be a positive number."** An empty Min means 10% of the quantity (at least 0.01).
+* **Steps:**
+  1. `SetBusy(true)` changes the button to "Posting…" and disables it.
+  2. `await LiveRateStore.RefreshIfStaleAsync(30 s)` (see [RATES]), so the server checks against a fresh rate.
+  3. `await Task.Run(() => sell ? _orders.CreateSellOffer(...) : _orders.CreateBuyBid(...))`.
+  4. `MarketOrderRepository.CreateOrder`, first in C# (no SQL yet):
+     * normalise the codes and round: quantity, min and max to 4 decimals; rate to 6;
+     * base = quote → **"Base and quote currency must differ."**
+     * quantity ≤ 0, rate ≤ 0, `Min ≤ 0` or `Max < Min` → **"Order limits must satisfy 0 < Min ≤ Max."**
+     * `Min > Quantity` → **"Minimum order limit cannot exceed the total quantity."** If `Max > Quantity`, Max is
+       lowered to the quantity.
+     * `MarketOrder draft = MarketOrder.Create(side, …)`, then **polymorphic** `draft.CalculateEscrowAmount(qty)` and
+       `draft.EscrowCurrency`:
+       * sell → *qty* of the target currency;
+       * buy → *qty × rate* (rounded to 4 decimals) of your pricing currency.
+  5. **Transaction:**
+     1. **R** `SELECT Status FROM dbo.Users WHERE UserId = @UserId;` → not Active: **"Your account is not active and
+        cannot trade."**
+     2. **R** `SELECT 1 FROM dbo.Currencies WHERE CurrencyCode = @Code AND IsActive = 1;`, twice (base and quote) →
+        **"Currency X is not available for trading."**
+     3. **R** `SELECT MaxPriceBandPct, PlatformFeePct FROM dbo.PlatformSettings WHERE SettingId = 1;`
+     4. **R** `SELECT LastApiRateToBdt FROM dbo.Currencies WHERE CurrencyCode = @Code;`, twice. The C# benchmark is
+        `baseRate / quoteRate`, and `ValidatePriceBand` throws **`PriceBandViolationException`** if
+        `|deviation| > band`: **"Rate 200 BDT is +60.23% away from the live API benchmark (1 USD = 124.823133 BDT).
+        Allowed range (±5.00%): 118.582 – 131.0643 BDT."**
+     5. **W** `IF NOT EXISTS (SELECT 1 FROM dbo.Wallets WITH (UPDLOCK, HOLDLOCK) WHERE UserId = @UserId AND CurrencyCode = @Code) INSERT INTO dbo.Wallets … VALUES (@UserId, @Code, 0, 0);`
+        (`EnsureWallet`).
+     6. **W** `UPDATE dbo.Wallets SET AvailableBalance = AvailableBalance - @Amount, EscrowLockedBalance = EscrowLockedBalance + @Amount, UpdatedAt = GETDATE() WHERE UserId = @UserId AND CurrencyCode = @Code AND AvailableBalance >= @Amount;`
+        (`LockEscrow`). If 0 rows change, **`InsufficientAvailableFundsException`**: **"Insufficient available USD
+        balance. Required 600.00, available 520.00."**
+     7. **W** `INSERT INTO dbo.MarketOrders (CreatorUserId, OrderSide, BaseCurrency, QuoteCurrency, TotalQuantity, RemainingQuantity, MinOrderLimit, MaxOrderLimit, OfferedRate, EscrowLockedAmount, Status) VALUES (…, 'Open'); SELECT CAST(SCOPE_IDENTITY() AS INT);`
+     8. **W** `INSERT INTO dbo.AuditLogs … 'Posted a sell ad #48: 100.00 USD @ 125.01 BDT (escrow 100.00 USD)', 'info'`
+     9. Commit, and return the new `OrderId`.
+  6. `PostedOrderId = orderId; DialogResult = OK; Close();`
+* **Errors** (shown in the dialog's red box; the dialog stays open):
+  * `PriceBandViolationException` shows its message and focuses the price box;
+  * `InsufficientAvailableFundsException`, `InvalidOperationException` and `UnauthorizedAccessException` show their
+    messages;
+  * `ArgumentException` shows the first line of its message;
+  * `SqlException` shows **"Database error: …"**.
+
+  In every case `SetBusy(false)` re-enables the button.
+* **Tables changed:** `Wallets` (Available ↓, Escrow ↑), `MarketOrders` (+1 row), `AuditLogs` (+1 row).
+
+#### Cancel / ✕ / Esc
+
+* `btnCancel_Click` → `CancelDialog()`. No database call.
+
+## 5.11 Buy-from-seller / Sell-to-buyer dialogs (`Forms/TakeOrderModalBase.cs`)
+
+#### When the dialog opens (`OnLoad`, no click)
+
+* **R** `SELECT … FROM dbo.PlatformSettings WHERE SettingId = 1;` reads the fee %.
+* **R** `GetWallet(userId, payCurrency)` reads your Available balance of the currency you will **pay**: the pricing
+  currency when buying, the coin when selling. It shows "Balance 285,000.00 BDT".
+
+#### Max (suffix) and typing a quantity (**UI only**)
+
+* **Max** → `FillMax()`. It uses the smaller of the ad's `EffectiveMaxFill` and what you can afford (`balance ÷ price`
+  when buying, your balance when selling).
+* Typing → `Recalculate()`:
+  * subtotal = `order.CalculateQuoteTotal(qty)`;
+  * fee = subtotal × fee% (rounded to 4 decimals);
+  * total and receive lines;
+  * a red border if the quantity is outside the limits or above your balance.
+
+#### Confirm purchase / Confirm sale
+
+* **Wiring:** `AddFooterButton("Confirm purchase", ButtonVariant.Buy, Confirm_Click)` → line 251 →
+  `ConfirmTrade()` → `Execute()` (line 202, `async void`).
+* **UI check:** **"Enter a quantity between 20.00 and 450.00 USD."**
+* **Steps:**
+  1. Disable Confirm and show the wait cursor.
+  2. `await LiveRateStore.RefreshIfStaleAsync(30 s)` (see [RATES]).
+  3. `TradeId = await Task.Run(() => _orders.ExecuteTrade(orderId, takerId, qty))`.
+* **`MarketOrderRepository.ExecuteTrade`** runs one **transaction**. Example: rafiq buys 100 USD from Mehedi's sell
+  ad at 125.01.
+  1. **R** `SELECT o.… FROM dbo.MarketOrders o WITH (UPDLOCK, ROWLOCK) WHERE o.OrderId = @OrderId;` locks the ad.
+  2. C#: creator = taker → **`SelfTradeException`**: **"You cannot trade against your own order (#38)."**
+  3. **R** `SELECT Status FROM dbo.Users WHERE UserId = @UserId;` → **"Your account is not active and cannot trade."**
+  4. C#: `order.ValidateFillQuantity(qty)` checks:
+     * the ad is still Open or PartiallyFilled — **"Order #x is Filled and can no longer be traded."**;
+     * the quantity is > 0 and ≤ remaining — **"Only 450 USD remain on this order."**;
+     * the quantity is within the limits — **"Quantity must be between 20 and 450 USD."**
+  5. **R** `SELECT MaxPriceBandPct, PlatformFeePct FROM dbo.PlatformSettings …`
+  6. **R** `SELECT LastApiRateToBdt …`, twice. `ValidatePriceBand` **runs again**, because the live rate may have moved
+     since the ad was posted: **"This ad is no longer within the live price band. Rate …"**
+  7. C#: `quoteTotal = 100 × 125.01 = 12,501.0000`; `fee = 12,501 × 0.50 / 100 = 62.5050`;
+     `sellerProceeds = 12,438.4950`.
+  8. **If it is a `SellOfferOrder`** (you are buying):
+     * **W** `DebitAvailable`: `UPDATE dbo.Wallets SET AvailableBalance = AvailableBalance - 12501.0000 … WHERE UserId = rafiq AND CurrencyCode = 'BDT' AND AvailableBalance >= 12501.0000;`.
+       If 0 rows change: **"Insufficient available BDT balance. Required 12,501.00, available …"**, plus "Deposit funds
+       from the Wallets page first."
+     * **W** `ConsumeEscrow`: `UPDATE dbo.Wallets SET EscrowLockedBalance = EscrowLockedBalance - 100 … WHERE UserId = mehedi AND CurrencyCode = 'USD' AND EscrowLockedBalance >= 100;`
+
+     **If it is a `BuyBidOrder`** (you are selling):
+     * **W** `DebitAvailable` takes *your* USD;
+     * **W** `ConsumeEscrow` takes the bidder's escrowed BDT (capped at what is locked);
+     * if rounding left the escrow short, **W** `DebitAvailable` tops up the rest from the bidder's Available BDT.
+  9. **W** `CreditAvailable` (buyer receives the coin): `EnsureWallet` (`IF NOT EXISTS … INSERT`) +
+     `UPDATE dbo.Wallets SET AvailableBalance = AvailableBalance + 100 … WHERE UserId = rafiq AND CurrencyCode = 'USD';`
+  10. **W** `CreditAvailable` (seller receives the money minus the fee): the same, +12,438.4950 BDT to Mehedi.
+  11. C#: `newRemaining = 450 − 100 = 350` and the status becomes `PartiallyFilled` (or `Filled` at 0). If the order
+      is now Filled and escrow is left over from rounding, **W** `ReleaseEscrow` returns it to the creator.
+  12. **W** `UPDATE dbo.MarketOrders SET RemainingQuantity = @Remaining, EscrowLockedAmount = @Escrow, Status = @Status WHERE OrderId = @OrderId;`
+  13. **W** `INSERT INTO dbo.Trades (OrderId, BuyerUserId, SellerUserId, BaseCurrency, QuoteCurrency, TradedQuantity, AgreedRate, QuoteTotalAmount, PlatformFeeAmount) VALUES (…); SELECT CAST(SCOPE_IDENTITY() AS INT);`.
+      The database's `CHECK (BuyerUserId <> SellerUserId)` is a second guard against self-trading.
+  14. If fee > 0: **R** `SELECT LastApiRateToBdt FROM dbo.Currencies WHERE CurrencyCode = 'BDT'`, then
+      **W** `UPDATE dbo.PlatformSettings SET TotalEarnedFeesBdt = TotalEarnedFeesBdt + @FeeBdt, UpdatedAt = GETDATE() WHERE SettingId = 1;`.
+      The fee is converted to BDT first.
+  15. **R** `SELECT Username FROM dbo.Users WHERE UserId = @UserId;` (the maker's name), then
+      **W** `INSERT INTO dbo.AuditLogs … 'Bought 100.00 USD from mehedi on USD/BDT @ 125.01 (trade #8)', 'success'`.
+  16. Commit, and return `TradeId`.
+* **Tables changed:** `Wallets` (4–5 rows), `MarketOrders` (1), `Trades` (+1), `PlatformSettings` (1), `AuditLogs`
+  (+1). **If any step throws, none of these change.**
+* **After:** `DialogResult = OK`. The Marketplace then shows the toast, the receipt (see 5.18) and [REFRESH].
+* **Errors** (red box; the dialog stays open): `SelfTradeException`, `InsufficientAvailableFundsException`,
+  `PriceBandViolationException`, `ArgumentException`, `InvalidOperationException`, `UnauthorizedAccessException`,
+  and `SqlException` (**"Database error: …"**).
+
+#### Cancel / ✕ / Esc
+
+* `Cancel_Click` → `CancelDialog()`. No database call.
+
+## 5.12 Confirm dialog (`Forms/ConfirmModal.cs`)
+
+* The confirm button (e.g. **Cancel ad**, **Approve & credit**, **Freeze account**) → `btnConfirm_Click` →
+  `DialogResult = OK; Close();`.
+* **Cancel** / ✕ / Esc → `CancelDialog()`.
+* `ConfirmModal.Ask(...)` returns `true` only for OK. **It never touches the database itself**; the caller does the
+  work after a `true`.
+
+## 5.13 Deposit dialog (`Forms/DepositRequestModal.cs`)
+
+#### Submit request (gold)
+
+* **Wiring:** `AddFooterButton("Submit request", ButtonVariant.Gold, btnSubmitRequest_Click)` → line 102 → `Submit()`
+  (line 77).
+* **UI checks:** **"Choose a currency."**, **"Enter an amount greater than zero."**, **"Enter the payment reference so
+  the admin can verify it."**
+* **`WalletRepository.SubmitDepositRequest`** first checks amount > 0, method and reference present, and a valid
+  code, rounding the amount to 4 decimals. Then a **transaction**:
+  1. **R/W** one command:
+     `IF NOT EXISTS (SELECT 1 FROM dbo.Currencies WHERE CurrencyCode = @Code AND IsActive = 1) THROW 50001, 'Currency is not active.', 1; INSERT INTO dbo.DepositRequests (UserId, CurrencyCode, Amount, PaymentMethod, ReferenceNo, Status) VALUES (…, 'Pending'); SELECT CAST(SCOPE_IDENTITY() AS INT);`
+  2. **W** `INSERT INTO dbo.AuditLogs … 'Requested a deposit of 20,000.00 BDT via bKash', 'warning'`
+  3. Commit.
+* **Important:** **no wallet is changed.** The money is credited only when an admin approves (see 5.20).
+* **After:** `SubmittedSummary = "20,000.00 BDT via bKash"; DialogResult = OK`. The Wallets page shows a toast and
+  [REFRESH]; the request appears as **Pending** in the history grid.
+* **Errors:** `ArgumentException` (first line) and `SqlException` (**"Could not submit the request: …"**).
+
+## 5.14 Withdraw dialog (`Forms/WithdrawModal.cs`)
+
+#### When it opens, and changing the currency
+
+* `LoadAvailable()` → **R** `GetWallet(userId, code)` shows "Available (unlocked)".
+
+#### Max (suffix) and typing (**UI only**)
+
+* **Max** fills in the full Available amount. Typing more than Available turns the border red.
+
+#### Confirm withdrawal
+
+* **Wiring:** `btnConfirmWithdrawal_Click` (line 124) → `Submit()` (line 98).
+* **UI checks:** **"Choose a currency."**, **"Enter an amount greater than zero."**, **"You only have 285,000.00 BDT
+  available."**, **"Enter the destination account."**
+* **`WalletRepository.Withdraw(userId, code, amount, destination)`** runs a **transaction**:
+  1. **W** `DebitAvailable`: `UPDATE dbo.Wallets SET AvailableBalance = AvailableBalance - @Amount … WHERE … AND AvailableBalance >= @Amount;`.
+     If 0 rows change: `InsufficientAvailableFundsException`. **Escrowed money can never be withdrawn.**
+  2. **W** `INSERT INTO dbo.Withdrawals (UserId, CurrencyCode, Amount, Destination, Status) VALUES (…, 'Completed');`
+  3. **W** `INSERT INTO dbo.AuditLogs … 'Withdrew 5,000.00 BDT to bKash 017…', 'info'`
+  4. **R** `SELECT AvailableBalance FROM dbo.Wallets WHERE …` returns the new balance.
+  5. Commit.
+* **After:** `OK`, then a toast and [REFRESH].
+* **Errors:** `InsufficientAvailableFundsException`, `ArgumentException`, and `SqlException` (**"Could not complete
+  the withdrawal: …"**).
+
+## 5.15 Target watcher dialog (`Forms/TargetOrderModal.cs`)
+
+#### Direction switch and currency dropdown (**UI only**)
+
+* `SuggestRate()` fills in the live rate −1% ("Buy when rate falls to") or +1% ("Sell when rate rises to"), and
+  `UpdateExplain()` writes the sentence in the gold box. Both use memory only.
+
+#### Activate watcher (gold)
+
+* **Wiring:** `btnActivateWatcher_Click` (line 142) → `Submit()` (line 112).
+* **UI checks:** **"Choose a currency."**, **"Enter a target rate greater than zero."**, **"Enter a quantity greater
+  than zero."**
+* **SQL** (two separate statements, **no transaction**):
+  1. `MarketOrderRepository.CreateTargetWatcher` (server checks: different currencies, a valid direction, positive
+     values): **W** `INSERT INTO dbo.TargetWatchers (UserId, BaseCurrency, QuoteCurrency, Direction, TargetRate, Amount, Status) VALUES (…, 'Watching'); SELECT CAST(SCOPE_IDENTITY() AS INT);`
+  2. `AuditRepository.Log(…)`: **W** `INSERT INTO dbo.AuditLogs … 'Created a target watcher: buy 500.00 USD at 123.5749 BDT', 'info'`.
+     This one never throws to the user.
+* **After:** `OK`. The page that opened it shows a toast and refreshes.
+* **What happens later:** every 30 seconds the trader shell checks it (see 5.3, Refresh, step 4).
+
+## 5.16 Settings page (`UserControls/UserSettingsView.cs`)
+
+#### Save profile
+
+* **Wiring:** `btnSaveProfile_Click` (line 189) → `SaveProfile()` (line 128) →
+  `_users.UpdateUserPreferences(userId, name, email, phone, user.BaseCurrency)` (the **current** currency is kept).
+* **Server checks:** **"Full name is required (max 100 characters)."**, **"Email address is not valid."**,
+  **"Phone number is not valid."**
+* **Transaction:**
+  1. **R** `SELECT 1 FROM dbo.Users WHERE Email = @Email AND UserId <> @ExcludeUserId;` → if found: **"Email 'x' is
+     already used by another account."**
+  2. **R** `SELECT 1 FROM dbo.Currencies WHERE CurrencyCode = @Code AND IsActive = 1;`
+  3. **W** `UPDATE dbo.Users SET FullName = @FullName, Email = @Email, Phone = @Phone, BaseCurrency = @BaseCurrency WHERE UserId = @UserId;`
+  4. **W** `EnsureWallet` for the pricing currency (`IF NOT EXISTS … INSERT`).
+  5. Commit.
+* **Then, in memory:** `Session.CurrentUser.UpdatePreferences(...)`. This goes through the `private set` properties,
+  via the **only** method allowed to change them.
+* **After:** the toast **"Profile saved."** and [REFRESH]; the sidebar name updates.
+
+#### Use this currency (the `BaseCurrency` switch)
+
+* **Wiring:** `btnUseThisCurrency_Click` (line 194) → `SaveCurrency()` (line 142).
+* **Steps:**
+  1. If you picked the same currency: the toast **"You are already pricing in BDT."** and stop.
+  2. `_users.UpdateUserPreferences(userId, name, email, phone, newCode)`: the **same transaction** as Save profile,
+     but `BaseCurrency` changes. `EnsureWallet` guarantees you have a wallet to receive trade proceeds in the new
+     currency.
+  3. `Session.CurrentUser.UpdatePreferences(...)` makes `Session.CurrentUser.BaseCurrency` the new code immediately.
+  4. **W** `AuditRepository.Log("Changed pricing currency to USD", "info")`.
+  5. The toast **"Everything is now priced in USD."**
+  6. [REFRESH].
+  7. `LiveRateStore.RefreshAsync()` (see [RATES]).
+* **What changes on screen:** every screen reads `Session.CurrentUser.BaseCurrency` when it draws, so:
+  * the ribbon ticker now shows "EUR 1.0820 USD …";
+  * the portfolio shows "$ …";
+  * the status bar says "Pricing in USD";
+  * the Marketplace order book filters `QuoteCurrency = 'USD'`, showing **different ads** (the USD-priced ones);
+  * Wallets, Analytics and the matrix all convert into USD.
+* **Errors:** `InvalidOperationException` and `SqlException` toasts.
+
+#### Change password
+
+* **Wiring:** `btnChangePassword_Click` (line 199) → `ChangePassword()` (line 166).
+* **Steps:**
+  1. New ≠ Confirm → the toast **"The new passwords do not match."**
+  2. `_users.ChangePassword(userId, current, new)`:
+     * new password shorter than 4 → **"Password must be at least 4 characters."**
+     * **R** `SELECT PasswordHash FROM dbo.Users WHERE UserId = @UserId;` → `PasswordHasher.Verify(current, hash)` →
+       if wrong: **`UnauthorizedAccessException`: "Current password is incorrect."**
+     * **W** `UPDATE dbo.Users SET PasswordHash = @Hash WHERE UserId = @UserId;`, where `@Hash` is the SHA-256 of the
+       new password.
+  3. The three boxes are cleared.
+  4. **W** `AuditRepository.Log("Changed account password")`.
+  5. The toast **"Password changed."**
+* **Transaction:** none. It is one UPDATE, which is atomic by itself.
+
+#### Pricing dropdown (**UI only**)
+
+* `UpdateHint()` shows the example rate from memory.
+
+## 5.17 Dialog close button ✕, Esc, and Done (all dialogs)
+
+* ✕ → `ModalBase.Close_Click` → `CancelDialog()` (`DialogResult.Cancel`).
+* Esc → `ModalBase.OnKeyDown` does the same.
+* Neither touches the database. The caller sees "not OK" and does nothing.
+
+## 5.18 Receipt dialog (`Forms/ReceiptModal.cs`)
+
+#### How a trade receipt is filled (`ReceiptModal.ForTrade`)
+
+* **R** `SELECT t.TradeId, t.OrderId, o.OrderSide, t.ExecutedAt, t.BaseCurrency, t.QuoteCurrency, … b.Username AS BuyerUsername, b.FullName AS BuyerFullName, … s.Username AS SellerUsername, s.FullName AS SellerFullName FROM dbo.Trades t INNER JOIN dbo.MarketOrders o … INNER JOIN dbo.Users b … INNER JOIN dbo.Users s … WHERE t.TradeId = @TradeId;`
+* C# decides "purchase" or "sale" by comparing `BuyerUserId` with your id, then adds the lines one by one with
+  `AddLine(...)`.
+
+#### Done
+
+* `btnDone_Click` → `Close()`.
+
+#### Copy receipt (**UI only**)
+
+* `btnCopyReceipt_Click` → `CopyToClipboard()` (line 77). It builds the text with a `StringBuilder` ("EDGETRADE — P2P
+  PURCHASE RECEIPT", "Reference: T-00008", every line), then calls `Clipboard.SetText`. Toast: **"Receipt copied to
+  the clipboard."**, or **"Could not access the clipboard."**
+
+## 5.19 Admin dashboard (`UserControls/AdminDashboardView.cs`)
+
+* **Refresh** → `btnRefresh_Click` (line 149) → `Reload()` → `LoadData()` (the 5 queries in [LOAD]).
+* **Pending deposits card** → `Navigate("approvals")` (see 5.3).
+
+## 5.20 Approvals (`UserControls/ApprovalsView.cs`)
+
+#### Pending | All requests switch
+
+* `_filter.SelectedIndexChanged += delegate { Reload(); };` (line 32). This **does query**:
+  `GetDepositRequests('Pending')` or `GetDepositRequests(NULL)` (see [LOAD]).
+
+#### Approve (mint, in a Pending row)
+
+* **Wiring:** `_grid.ButtonClick += Grid_ButtonClick;` (line 48), `Command == "approve"`, `RowTag` = the request's
+  `DataRow`. The handler is at line 78.
+* **Steps:**
+  1. `ConfirmModal.Ask(…, "Approve deposit D-00006", "Credit 20,000.00 BDT to Rafiqul Islam's Available balance? Make sure reference BKS-DEMO1 has been received.", "Approve & credit", Buy)`.
+     If you answer No, stop.
+  2. `_admin.ApproveDepositRequest(requestId, adminId, "Verified by admin")` runs a **transaction**:
+     1. **R** `SELECT d.RequestId, d.UserId, d.CurrencyCode, d.Amount, d.Status, d.ReferenceNo, u.Username FROM dbo.DepositRequests d WITH (UPDLOCK, ROWLOCK) INNER JOIN dbo.Users u … WHERE d.RequestId = @RequestId;`.
+        This locks the request. If it is missing: **"Deposit request #x was not found."** If it is not Pending:
+        **"Deposit request #x has already been reviewed."** That stops double approval, even with two admins
+        clicking at once.
+     2. **W** `UPDATE dbo.DepositRequests SET Status = 'Approved', ReviewedByAdminId = @AdminId, AdminNote = 'Verified by admin', ReviewedAt = GETDATE() WHERE RequestId = @RequestId;`
+     3. **W** `CreditAvailable`: `EnsureWallet`, then `UPDATE dbo.Wallets SET AvailableBalance = AvailableBalance + @Amount, UpdatedAt = GETDATE() WHERE UserId = @UserId AND CurrencyCode = @Code;`
+     4. **W** `INSERT INTO dbo.AuditLogs … 'Approved deposit BKS-DEMO1: credited 20,000.00 BDT to rafiq', 'success'`
+     5. Commit.
+  3. The toast **"Approved — 20,000.00 BDT credited to Rafiqul Islam."** and [REFRESH]. The row disappears from
+     Pending, and the coral Approvals badge goes down by one.
+* **Tables changed:** `DepositRequests`, `Wallets`, `AuditLogs`.
+
+#### Reject (coral)
+
+* The same handler with `Command == "reject"`:
+  1. `ConfirmModal`: "Reject Rafiqul Islam's deposit of 20,000.00 BDT? Nothing will be credited."
+  2. `_admin.RejectDepositRequest(id, adminId, "Payment could not be verified")` runs a **transaction**: the same
+     locked SELECT, then **W** `UPDATE … SET Status = 'Rejected', …`, then **W** an audit line with level `error`.
+     **No wallet change.**
+  3. The toast **"Rejected the deposit of … from …"** and [REFRESH].
+
+#### "by @admin · note" label (reviewed rows)
+
+* It is drawn with command `"none"`, so `Grid_ButtonClick` ignores it.
+
+## 5.21 Market config (`UserControls/MarketConfigView.cs`)
+
+#### Price-band and Platform-fee sliders
+
+* **While dragging** (`ValueChanged`): only the big label changes (**UI only**).
+* **On mouse release or an arrow key** (`ValueCommitted`, lines 50 and 59) → `Save()` (line 157):
+  1. `_admin.UpdatePlatformSettings(band, fee, dailyLimit)`. Server checks: band 0–50 and fee 0–10, otherwise
+     **"Price band must be between 0 and 50%."** / **"Platform fee must be between 0 and 10%."**
+  2. **W** `UPDATE dbo.PlatformSettings SET MaxPriceBandPct = @Band, PlatformFeePct = @Fee, DailyLimitBdt = @Limit, UpdatedAt = GETDATE() WHERE SettingId = 1;`.
+     The decimal parameters are `(5,2)`, `(5,2)` and `(18,2)`.
+  3. **W** `AuditRepository.Log("Updated market config: price band ±6.0%, platform fee 0.50%", "warning")`.
+  4. The toast **"Market config saved: band ±6.0%, fee 0.50%."** and the corridor table is redrawn with the new
+     bands.
+* **Transaction:** none. It is a single UPDATE.
+* **Effect:** the **very next** `CreateOrder` / `ExecuteTrade` reads the new values from `PlatformSettings`. The
+  `_loading` flag stops `Save()` from firing while the page itself sets the slider values in `LoadData`.
+
+#### Disable / Enable (in each currency row; no button on BDT)
+
+* **Wiring:** `_grid.ButtonClick += Grid_ButtonClick;` (line 81) → line 175. `RowTag` is the currency code.
+* **`_admin.SetCurrencyActive(code, enable)`:**
+  * disabling BDT → **"BDT is the settlement currency and cannot be deactivated."**
+  * **Transaction:**
+    1. if disabling: **R** `SELECT TOP 1 1 FROM dbo.Users WHERE BaseCurrency = @Code UNION ALL SELECT TOP 1 1 FROM dbo.MarketOrders WHERE (BaseCurrency = @Code OR QuoteCurrency = @Code) AND Status IN ('Open','PartiallyFilled');`.
+       If anything is found: **"X is used as a pricing currency or by open orders and cannot be deactivated."**
+    2. **W** `UPDATE dbo.Currencies SET IsActive = @Active, UpdatedAt = GETDATE() WHERE CurrencyCode = @Code;`
+    3. if enabling: **W** `INSERT INTO dbo.Wallets … SELECT u.UserId, @Code, 0, 0 FROM dbo.Users u WHERE NOT EXISTS (…)`,
+       which creates wallets for users who registered while it was off;
+    4. **W** an audit line;
+    5. Commit.
+* **After:**
+  * `CurrencyCatalog.Reload()` (**R** the currency list), so every dropdown, chip and ticker updates;
+  * the toast **"X disabled — it no longer appears in the marketplace."** or "X enabled for trading.";
+  * `LiveRateStore.RefreshAsync()` (see [RATES]);
+  * `Reload()`.
+
+#### + Add currency
+
+* **Wiring:** `btnAddCurrency_Click` (line 214) → `AddCurrency()` (line 197) → `new AddCurrencyModal()` → [MODAL]
+  (see 5.22).
+* **After `OK`:** the toast **"TRY added — every trader now has a TRY wallet."**, `LiveRateStore.RefreshAsync()` and
+  `Reload()`.
+
+#### Search box (**UI only**)
+
+* `Render()` filters the currency table already loaded.
+
+## 5.22 Add currency dialog (`Forms/AddCurrencyModal.cs`)
+
+#### Currency dropdown (**UI only**)
+
+* The list comes from `LiveApiRateService.LastAllRatesToBdt`, every currency the live API returned on its last fetch,
+  minus the ones EdgeTrade already has.
+* Picking one → `Prefill()` fills Name and Symbol from .NET's `RegionInfo` culture data and the rate from the API
+  dictionary.
+
+#### Add corridor
+
+* **Wiring:** `btnAddCorridor_Click` (line 169) → `Submit()` (line 111).
+* **UI checks:** **"Choose a currency to add."**, **"Enter a reference rate greater than zero."**
+* **`AdminRepository.AddCurrency`** (server checks: a valid code, name and symbol required, rate > 0) runs a
+  **transaction**:
+  1. **R** `SELECT 1 FROM dbo.Currencies WHERE CurrencyCode = @Code;` → if found: **"Currency X already exists."**
+  2. **W** `INSERT INTO dbo.Currencies (CurrencyCode, CurrencyName, Symbol, LastApiRateToBdt, IsActive) VALUES (…, 1);`
+  3. **W** `INSERT INTO dbo.Wallets … SELECT u.UserId, @Code, 0, 0 FROM dbo.Users u WHERE NOT EXISTS (…);` gives
+     every user a zero wallet.
+  4. **W** `INSERT INTO dbo.CurrencyRateHistory (CurrencyCode, RateDate, RateToBdt) VALUES (@Code, today, @Rate);`
+  5. **W** `INSERT INTO dbo.AuditLogs … 'Added currency corridor TRY (Turkish Lira) @ 2.448839 BDT', 'success'`
+  6. Commit.
+* **Then** `CurrencyCatalog.Reload()`, `AddedCode = code` and `OK`.
+* **Errors:** `ArgumentException`, `InvalidOperationException`, and `SqlException` (**"Could not add the currency:
+  …"**).
+
+## 5.23 Moderation (`UserControls/ModerationView.cs`)
+
+#### Search box (**reads the database**)
+
+* `_search.TextChanged += delegate { Reload(); };` (line 36). Every keystroke reloads both grids (`GetAllUsers` +
+  `GetAllActiveOrders`) and filters them in C# by name, username, email, pair or `#id`.
+
+#### Freeze account / Unfreeze (in each trader row)
+
+* **Wiring:** `_users.ButtonClick += Users_ButtonClick;` (line 50) → line 139. The command is `"freeze"` or
+  `"unfreeze"`.
+* **Steps:**
+  1. Freezing asks first: `ConfirmModal` "…will be signed out of trading: they cannot log in, post or take ads until
+     you unfreeze the account…". Unfreezing does not ask.
+  2. `_admin.SetUserStatus(userId, "Suspended" or "Active", adminId)`:
+     * changing your own account → **"You cannot change your own account status."**
+     * **W** `UPDATE dbo.Users SET Status = @Status WHERE UserId = @UserId AND Role = 'Trader';`. If 0 rows change:
+       **"Trader #x was not found."** Admins can never be frozen, because of the `Role = 'Trader'` condition.
+     * **R** `SELECT Username FROM dbo.Users WHERE UserId = @UserId;`
+     * **W** `AuditRepository.Log("Froze account @x", "error")` or "Reactivated account @x".
+  3. The toast **"Name is now frozen."** / **"Name is active again."** and [REFRESH].
+* **Transaction:** none. It is one UPDATE plus a best-effort log.
+* **What the freeze actually does** (no extra code needed):
+  * the order book query has `AND u.Status = 'Active'`, so their ads disappear for everyone;
+  * `LoginForm.SignIn` checks `IsActive`, so their next login is refused;
+  * `RequireActiveUser` in `CreateOrder` / `ExecuteTrade` blocks them even from screens that are still open.
+
+#### Force-cancel & refund (in each ad row)
+
+* **Wiring:** `_ads.ButtonClick += Ads_ButtonClick;` (line 64) → line 166.
+* **Steps:**
+  1. `ConfirmModal` "Cancel @mehedi's USD/BDT ad and refund 350.00 USD to their Available balance?"
+  2. `_admin.ForceCancelOrder(orderId)` → a **transaction** running `MarketOrderRepository.CancelOrderInternal`. That
+     is the same as the owner's cancel (row lock, `ReleaseEscrow` to the **ad owner**, `Status = 'Cancelled'`), but
+     **without** the owner check. Because the signed-in user is not the owner, the audit line says **"Force-cancelled
+     ad #x …"** with level `warning`.
+  3. The toast **"Ad #x cancelled and 350.00 USD refunded."** and [REFRESH].
+
+---
+
+## 5.24 Quick map: every button → backend method → tables written
+
+| Screen | Button / control | Backend method | Tables **written** | Transaction? |
+|---|---|---|---|---|
+| Login | Sign in | `UserRepository.Login` | — (read Users) | no |
+| Login | Create an account → Create account | `UserRepository.Register` | Users, Wallets (×60), AuditLogs | **yes** |
+| Shell | Refresh / 30 s timer | `LiveRateStore.RefreshAsync` → `LiveApiRateService.PersistRates`; trader: `CheckTargetWatchers` | Currencies, CurrencyRateHistory; TargetWatchers, AuditLogs when an alert fires | **yes** (rates) / no (watchers) |
+| Shell | Sign out | — | — | — |
+| Shell | Menu buttons | page `LoadData()` | — | no |
+| Marketplace | Buy/Sell switch, currency chips/dropdown, Refresh | `GetSellOffers` / `GetBuyBids` / `GetAdvertiserStats` | — | no |
+| Marketplace | + Post ad → Post sell/buy ad | `MarketOrderRepository.CreateSellOffer` / `CreateBuyBid` | Wallets (lock escrow), MarketOrders, AuditLogs | **yes** |
+| Marketplace | Buy USD / Sell USD → Confirm | `MarketOrderRepository.ExecuteTrade` | Wallets, MarketOrders, Trades, PlatformSettings, AuditLogs | **yes** |
+| Marketplace / My orders | Cancel / Cancel ad & release escrow | `MarketOrderRepository.CancelOrder` | Wallets (release escrow), MarketOrders, AuditLogs | **yes** |
+| Wallets | Deposit → Submit request | `WalletRepository.SubmitDepositRequest` | DepositRequests, AuditLogs | **yes** |
+| Wallets | Withdraw → Confirm withdrawal | `WalletRepository.Withdraw` | Wallets, Withdrawals, AuditLogs | **yes** |
+| My orders / Analytics | Target watcher / Set target rate → Activate watcher | `MarketOrderRepository.CreateTargetWatcher` + `AuditRepository.Log` | TargetWatchers, AuditLogs | no |
+| My orders | Remove (watcher) | `MarketOrderRepository.CancelTargetWatcher` | TargetWatchers | no |
+| Ledger / Marketplace | Receipt | `TradeRepository.GetTradeReceipt` | — | no |
+| Settings | Save profile / Use this currency | `UserRepository.UpdateUserPreferences` (+ audit for the currency change) | Users, Wallets (EnsureWallet), AuditLogs | **yes** |
+| Settings | Change password | `UserRepository.ChangePassword` + `AuditRepository.Log` | Users, AuditLogs | no (single UPDATE) |
+| Admin dashboard | Refresh | `GetDashboardStats` and others | — | no |
+| Approvals | Approve | `AdminRepository.ApproveDepositRequest` | DepositRequests, Wallets, AuditLogs | **yes** |
+| Approvals | Reject | `AdminRepository.RejectDepositRequest` | DepositRequests, AuditLogs | **yes** |
+| Market config | Sliders (on release) | `AdminRepository.UpdatePlatformSettings` + audit | PlatformSettings, AuditLogs | no (single UPDATE) |
+| Market config | Disable / Enable | `AdminRepository.SetCurrencyActive` | Currencies, Wallets (enable), AuditLogs | **yes** |
+| Market config | + Add currency → Add corridor | `AdminRepository.AddCurrency` | Currencies, Wallets, CurrencyRateHistory, AuditLogs | **yes** |
+| Moderation | Freeze / Unfreeze | `AdminRepository.SetUserStatus` + audit | Users, AuditLogs | no (single UPDATE) |
+| Moderation | Force-cancel & refund | `AdminRepository.ForceCancelOrder` → `CancelOrderInternal` | Wallets, MarketOrders, AuditLogs | **yes** |
+| Any dialog | Cancel / ✕ / Esc / Done / Copy receipt / Show / Max / Use API rate / ⇄ / filters / tabs | — | — | — (**UI only**) |
