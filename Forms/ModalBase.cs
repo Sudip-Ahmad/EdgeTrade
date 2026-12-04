@@ -61,7 +61,7 @@ namespace EdgeTrade.Forms
             close.Compact = true;
             close.Size = new Size(Theme.S(36), Theme.S(32));
             close.TabStop = false;
-            close.Click += btnCancel_Click;
+            close.Click += Close_Click;
             _header.Resize += delegate
             {
                 close.Location = new Point(_header.Width - close.Width - Theme.S(12), (_header.Height - close.Height) / 2);
@@ -271,10 +271,16 @@ namespace EdgeTrade.Forms
         // Button click handlers (also wired to the designer preview buttons)
         // ---------------------------------------------------------------
 
-        protected void btnCancel_Click(object sender, EventArgs e)
+        /// <summary>Closes the dialog as cancelled.</summary>
+        protected void CancelDialog()
         {
             DialogResult = DialogResult.Cancel;
             Close();
+        }
+
+        private void Close_Click(object sender, EventArgs e)
+        {
+            CancelDialog();
         }
     }
 }

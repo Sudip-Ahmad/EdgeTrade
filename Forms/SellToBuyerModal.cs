@@ -1,3 +1,4 @@
+using System;
 using EdgeTrade.Data;
 using EdgeTrade.Utils;
 using EdgeTrade.Models;
@@ -25,6 +26,20 @@ namespace EdgeTrade.Forms
             {
                 return;
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Button click handlers (also wired to the designer preview buttons)
+        // ---------------------------------------------------------------
+
+        private void btnConfirm_Click(object sender, EventArgs e)
+        {
+            ConfirmTrade();
+        }
+
+        private void btnCancel_Click(object sender, EventArgs e)
+        {
+            CancelDialog();
         }
     }
 }

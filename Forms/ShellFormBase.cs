@@ -91,7 +91,7 @@ namespace EdgeTrade.Forms
             _updated.SingleLine = true;
             _updated.TextAlign = ContentAlignment.MiddleRight;
             _updated.Width = Theme.S(124);
-            _refresh = Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, btnRefresh_Click);
+            _refresh = Ui.Button("Refresh", ButtonVariant.Secondary, Theme.Glyph.Refresh, Refresh_Click);
             _refresh.Compact = true;
             _refresh.Width = _refresh.GetPreferredSize(Size.Empty).Width + Theme.S(8);
             ribbonRow.AddFixed(_apiPill);
@@ -193,7 +193,7 @@ namespace EdgeTrade.Forms
             top.Gap = Theme.S(18);
             top.AddRange(brand, profile, Ui.Caption("Menu"), _nav);
 
-            FlatButton signOut = Ui.Button("Sign out", ButtonVariant.Danger, Theme.Glyph.SignOut, btnSignOut_Click);
+            FlatButton signOut = Ui.Button("Sign out", ButtonVariant.Danger, Theme.Glyph.SignOut, SignOut_Click);
             signOut.Height = Theme.S(40);
 
             _sidebar.Controls.Add(top);
@@ -499,15 +499,27 @@ namespace EdgeTrade.Forms
         // Button click handlers (also wired to the designer preview buttons)
         // ---------------------------------------------------------------
 
-        protected void btnRefresh_Click(object sender, EventArgs e)
+        /// <summary>Reloads live rates and the current page.</summary>
+        protected void RefreshRates()
         {
             RefreshNow(true);
         }
 
-        protected void btnSignOut_Click(object sender, EventArgs e)
+        private void Refresh_Click(object sender, EventArgs e)
+        {
+            RefreshRates();
+        }
+
+        /// <summary>Signs out and returns to the login screen.</summary>
+        protected void SignOut()
         {
             DialogResult = LoginForm.LogoutResult;
             Close();
+        }
+
+        private void SignOut_Click(object sender, EventArgs e)
+        {
+            SignOut();
         }
     }
 }
