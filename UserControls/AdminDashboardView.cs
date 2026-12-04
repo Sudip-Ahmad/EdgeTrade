@@ -24,6 +24,10 @@ namespace EdgeTrade.UserControls
         public AdminDashboardView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "Platform dashboard";
 
             _health = new StatusPill();

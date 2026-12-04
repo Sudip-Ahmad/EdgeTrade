@@ -18,6 +18,10 @@ namespace EdgeTrade.Forms
         public AdminShellForm()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
         }
 
         public AdminShellForm(Admin admin)
@@ -28,6 +32,10 @@ namespace EdgeTrade.Forms
                 throw new ArgumentNullException("admin");
             }
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             _admin = admin;
             Text = "EdgeTrade — Admin console";
 

@@ -30,6 +30,10 @@ namespace EdgeTrade.Forms
         public RegisterForm()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Width = Theme.S(560);
             SetTitle("Create your EdgeTrade account", Theme.Glyph.User, Theme.Violet);
 

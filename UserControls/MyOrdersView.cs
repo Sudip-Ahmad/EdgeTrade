@@ -36,6 +36,10 @@ namespace EdgeTrade.UserControls
         public MyOrdersView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "My orders & watchers";
 
             RoundedPanel header = Ui.HeaderCard("My orders & watchers",

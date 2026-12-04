@@ -20,6 +20,10 @@ namespace EdgeTrade.UserControls
         public ApprovalsView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "Deposit approvals";
 
             _filter = new SegmentedSwitch();

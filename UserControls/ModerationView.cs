@@ -23,6 +23,10 @@ namespace EdgeTrade.UserControls
         public ModerationView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "Users & ad moderation";
 
             _search = new ThemedTextBox();

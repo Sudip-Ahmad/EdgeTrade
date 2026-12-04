@@ -29,6 +29,10 @@ namespace EdgeTrade.Forms
         public TargetOrderModal(string currency)
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             SetTitle("New target-rate watcher", Theme.Glyph.Target, Theme.Gold);
             string quote = QuoteCurrency;
 

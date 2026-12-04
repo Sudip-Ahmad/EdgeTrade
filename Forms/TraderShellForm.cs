@@ -25,6 +25,10 @@ namespace EdgeTrade.Forms
         public TraderShellForm()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
         }
 
         public TraderShellForm(Trader trader)
@@ -35,6 +39,10 @@ namespace EdgeTrade.Forms
                 throw new ArgumentNullException("trader");
             }
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             _trader = trader;
             Text = "EdgeTrade — " + trader.FullName;
 

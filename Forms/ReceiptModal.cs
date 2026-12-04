@@ -26,6 +26,10 @@ namespace EdgeTrade.Forms
         public ReceiptModal(string heading, string reference, string headline, Color headlineColor)
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             _heading = heading;
             _reference = reference;
             Width = Theme.S(500);

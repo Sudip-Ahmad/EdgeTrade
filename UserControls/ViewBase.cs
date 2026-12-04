@@ -20,6 +20,10 @@ namespace EdgeTrade.UserControls
         public ViewBase()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             AutoScaleMode = AutoScaleMode.None;
             BackColor = Theme.Background;
             ForeColor = Theme.Text;

@@ -29,6 +29,10 @@ namespace EdgeTrade.UserControls
         public MarketConfigView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "Market & fee config";
 
             RoundedPanel header = Ui.HeaderCard("Market parameters & corridors",

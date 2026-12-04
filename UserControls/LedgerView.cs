@@ -24,6 +24,10 @@ namespace EdgeTrade.UserControls
         public LedgerView()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Title = "Trade ledger";
 
             _search = new ThemedTextBox();

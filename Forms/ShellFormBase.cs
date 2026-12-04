@@ -52,6 +52,10 @@ namespace EdgeTrade.Forms
         protected ShellFormBase(User account)
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Account = account;
             AutoScaleMode = AutoScaleMode.None;
             Font = Theme.BodyFont;
@@ -328,7 +332,10 @@ namespace EdgeTrade.Forms
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            _refreshTimer.Stop();
+            if (_refreshTimer != null)
+            {
+                _refreshTimer.Stop();
+            }
             LiveRateStore.RatesUpdated -= Rates_Updated;
             base.OnFormClosed(e);
         }
@@ -480,7 +487,10 @@ namespace EdgeTrade.Forms
         {
             if (disposing)
             {
-                _refreshTimer.Dispose();
+                if (_refreshTimer != null)
+                {
+                    _refreshTimer.Dispose();
+                }
                 if (components != null)
                 {
                     components.Dispose();

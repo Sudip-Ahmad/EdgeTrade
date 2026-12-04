@@ -29,6 +29,10 @@ namespace EdgeTrade.Forms
         public AddCurrencyModal()
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             SetTitle("Add a currency corridor", Theme.Glyph.Globe, Theme.Violet);
             _apiRates = LiveApiRateService.LastAllRatesToBdt ?? new Dictionary<string, decimal>();
 

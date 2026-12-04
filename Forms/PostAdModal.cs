@@ -51,6 +51,10 @@ namespace EdgeTrade.Forms
         public PostAdModal(bool sellSide, string currency)
         {
             InitializeComponent();
+            if (DesignerPreview.Begin(this))
+            {
+                return;
+            }
             Width = Theme.S(540);
             SetTitle("Post a P2P ad", Theme.Glyph.Add, Theme.Violet);
             string quote = QuoteCurrency;
