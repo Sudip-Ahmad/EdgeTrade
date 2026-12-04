@@ -5,6 +5,7 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.Net;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using EdgeTrade.Data;
@@ -12,17 +13,22 @@ using EdgeTrade.Data;
 namespace EdgeTrade.Services
 {
     /// <summary>
-    /// Fetches live USD-based rates from open.er-api.com, converts them to
-    /// "BDT per unit", and caches them in dbo.Currencies.LastApiRateToBdt
-    /// (the benchmark used for the ±price-band check).
+    /// Live rates from the keyless open.er-api.com endpoint (USD base).
+    /// For every active currency: BDT = 1, USD = usdToBdt, C = usdToBdt / rates[C].
+    /// Successful fetches are persisted to dbo.Currencies (and a daily snapshot in
+    /// dbo.CurrencyRateHistory); failures fall back to <see cref="OfflineMockRateService"/>.
     /// </summary>
     public class LiveApiRateService : IExchangeRateProvider
     {
         public const string ApiUrl = "https://open.er-api.com/v6/latest/USD";
 
+        public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(6);
+
         private static readonly HttpClient Http = CreateClient();
 
+        private readonly OfflineMockRateService _fallback;
         private readonly bool _persistToDatabase;
+        private readonly string _apiUrl;
 
         public LiveApiRateService()
             : this(true)
@@ -30,48 +36,68 @@ namespace EdgeTrade.Services
         }
 
         public LiveApiRateService(bool persistToDatabase)
+            : this(persistToDatabase, ApiUrl)
+        {
+        }
+
+        /// <param name="apiUrl">Endpoint override (tests / alternative mirrors). Must return the open.er-api.com format.</param>
+        public LiveApiRateService(bool persistToDatabase, string apiUrl)
         {
             _persistToDatabase = persistToDatabase;
+            _apiUrl = string.IsNullOrWhiteSpace(apiUrl) ? ApiUrl : apiUrl;
+            _fallback = new OfflineMockRateService();
         }
 
-        public string ProviderName
+        public bool IsLiveApiConnected { get; private set; }
+
+        public DateTime LastUpdated { get; private set; }
+
+        /// <summary>Message of the last failed live fetch, or null.</summary>
+        public string LastError { get; private set; }
+
+        public async Task<Dictionary<string, decimal>> FetchLatestRatesInBdtAsync()
         {
-            get { return "open.er-api.com (live)"; }
-        }
-
-        public bool IsLive
-        {
-            get { return true; }
-        }
-
-        /// <summary>UTC time of the last successful fetch, or DateTime.MinValue.</summary>
-        public DateTime LastUpdatedUtc { get; private set; }
-
-        /// <summary>
-        /// Synchronous wrapper. Runs on the thread pool so it is safe to call
-        /// from the WinForms UI thread without deadlocking.
-        /// </summary>
-        public Dictionary<string, decimal> GetRatesToBdt()
-        {
-            return Task.Run(() => GetRatesToBdtAsync()).GetAwaiter().GetResult();
-        }
-
-        public async Task<Dictionary<string, decimal>> GetRatesToBdtAsync()
-        {
-            string json = await Http.GetStringAsync(ApiUrl).ConfigureAwait(false);
-            Dictionary<string, decimal> perUsd = ParseUsdRates(json);
-            Dictionary<string, decimal> ratesToBdt = ConvertToBdtRates(perUsd);
-
-            if (_persistToDatabase)
+            try
             {
-                PersistRates(ratesToBdt);
-            }
+                string json = await DownloadJsonAsync(_apiUrl).ConfigureAwait(false);
+                Dictionary<string, decimal> perUsd = ParseUsdRates(json);
+                Dictionary<string, decimal> cached = LoadActiveCurrencies();
+                Dictionary<string, decimal> ratesToBdt = BuildRatesToBdt(perUsd, cached);
 
-            LastUpdatedUtc = DateTime.UtcNow;
-            return ratesToBdt;
+                if (_persistToDatabase)
+                {
+                    TryPersist(ratesToBdt);
+                }
+
+                IsLiveApiConnected = true;
+                LastUpdated = DateTime.Now;
+                LastError = null;
+                return ratesToBdt;
+            }
+            catch (Exception ex)
+            {
+                // Network failure, timeout or bad payload: serve cached rates instead of crashing the UI.
+                LastError = ex is TaskCanceledException ? "Request timed out" : ex.Message;
+                IsLiveApiConnected = false;
+
+                Dictionary<string, decimal> cachedRates = await _fallback.FetchLatestRatesInBdtAsync().ConfigureAwait(false);
+                LastUpdated = _fallback.LastUpdated;
+                return cachedRates;
+            }
         }
 
-        /// <summary>Parses the API payload into "units per 1 USD".</summary>
+        private static async Task<string> DownloadJsonAsync(string url)
+        {
+            EnsureTls12();
+            using (CancellationTokenSource cts = new CancellationTokenSource(RequestTimeout))
+            using (HttpResponseMessage response = await Http.GetAsync(url, cts.Token).ConfigureAwait(false))
+            {
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>Parses the "rates" object of the API payload into "units per 1 USD".</summary>
         public static Dictionary<string, decimal> ParseUsdRates(string json)
         {
             if (string.IsNullOrWhiteSpace(json))
@@ -127,58 +153,141 @@ namespace EdgeTrade.Services
             return rates;
         }
 
-        /// <summary>Converts "units per USD" into "BDT per unit".</summary>
-        public static Dictionary<string, decimal> ConvertToBdtRates(Dictionary<string, decimal> perUsd)
+        /// <summary>
+        /// Converts "units per USD" into "BDT per unit" for each active currency.
+        /// Currencies the API does not quote keep their cached rate.
+        /// </summary>
+        public static Dictionary<string, decimal> BuildRatesToBdt(Dictionary<string, decimal> perUsd,
+                                                                  Dictionary<string, decimal> activeCurrencies)
         {
-            decimal bdtPerUsd;
-            if (perUsd == null || !perUsd.TryGetValue("BDT", out bdtPerUsd) || bdtPerUsd <= 0m)
+            decimal usdToBdt;
+            if (perUsd == null || !perUsd.TryGetValue("BDT", out usdToBdt) || usdToBdt <= 0m)
             {
                 throw new InvalidOperationException("Exchange rate API response is missing the BDT rate.");
             }
 
             Dictionary<string, decimal> ratesToBdt = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-            foreach (KeyValuePair<string, decimal> pair in perUsd)
+            foreach (KeyValuePair<string, decimal> currency in activeCurrencies)
             {
-                decimal rate = Math.Round(bdtPerUsd / pair.Value, 6, MidpointRounding.AwayFromZero);
-                if (rate > 0m)
+                string code = currency.Key;
+                decimal unitsPerUsd;
+                if (code == "BDT")
                 {
-                    ratesToBdt[pair.Key] = rate;
+                    ratesToBdt[code] = 1.0m;
+                }
+                else if (code == "USD")
+                {
+                    ratesToBdt[code] = Round6(usdToBdt);
+                }
+                else if (perUsd.TryGetValue(code, out unitsPerUsd) && unitsPerUsd > 0m)
+                {
+                    ratesToBdt[code] = Round6(usdToBdt / unitsPerUsd);
+                }
+                else if (currency.Value > 0m)
+                {
+                    ratesToBdt[code] = currency.Value;
                 }
             }
-            ratesToBdt["BDT"] = 1m;
+
+            ratesToBdt["BDT"] = 1.0m;
+            if (!ratesToBdt.ContainsKey("USD"))
+            {
+                ratesToBdt["USD"] = Round6(usdToBdt);
+            }
             return ratesToBdt;
         }
 
-        /// <summary>Updates LastApiRateToBdt for every currency the platform knows about.</summary>
+        /// <summary>Active currency codes with their cached rate. Falls back to the core set if the DB is down.</summary>
+        private static Dictionary<string, decimal> LoadActiveCurrencies()
+        {
+            Dictionary<string, decimal> active = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                DataTable table = DbHelper.ExecuteDataTable(
+                    "SELECT CurrencyCode, LastApiRateToBdt FROM dbo.Currencies WHERE IsActive = 1;");
+                foreach (DataRow row in table.Rows)
+                {
+                    active[DbHelper.GetString(row, "CurrencyCode")] = DbHelper.GetDecimal(row, "LastApiRateToBdt");
+                }
+            }
+            catch (Exception)
+            {
+                // Database unreachable: still return live rates for the core currencies.
+            }
+
+            if (active.Count == 0)
+            {
+                foreach (string code in new[] { "BDT", "USD", "EUR", "GBP", "SAR" })
+                {
+                    active[code] = 0m;
+                }
+            }
+            return active;
+        }
+
+        private static void TryPersist(IDictionary<string, decimal> ratesToBdt)
+        {
+            try
+            {
+                PersistRates(ratesToBdt);
+            }
+            catch (Exception)
+            {
+                // Live rates are still valid for this session even if the cache write fails.
+            }
+        }
+
+        /// <summary>
+        /// Writes LastApiRateToBdt/UpdatedAt for each currency and upserts today's
+        /// snapshot in dbo.CurrencyRateHistory, in one transaction.
+        /// </summary>
         public static int PersistRates(IDictionary<string, decimal> ratesToBdt)
         {
             return DbHelper.ExecuteInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
             {
-                DataTable currencies = DbHelper.ExecuteDataTable(conn, tx, "SELECT CurrencyCode FROM dbo.Currencies;");
                 int updated = 0;
-                foreach (DataRow row in currencies.Rows)
+                foreach (KeyValuePair<string, decimal> pair in ratesToBdt)
                 {
-                    string code = ((string)row["CurrencyCode"]).Trim();
-                    decimal rate;
-                    if (!ratesToBdt.TryGetValue(code, out rate) || rate <= 0m)
+                    if (pair.Value <= 0m)
                     {
                         continue;
                     }
 
-                    updated += DbHelper.ExecuteNonQuery(conn, tx,
+                    int rows = DbHelper.ExecuteNonQuery(conn, tx,
                         "UPDATE dbo.Currencies SET LastApiRateToBdt = @Rate, UpdatedAt = GETDATE() WHERE CurrencyCode = @Code;",
-                        DbHelper.DecimalParam("@Rate", rate, 18, 6),
-                        DbHelper.Param("@Code", code));
+                        DbHelper.RateParam("@Rate", pair.Value),
+                        DbHelper.Param("@Code", pair.Key));
+                    if (rows == 0)
+                    {
+                        continue;
+                    }
+
+                    updated += rows;
+                    RateHistoryRepository.UpsertTodaySnapshot(conn, tx, pair.Key, pair.Value);
                 }
                 return updated;
             });
         }
 
+        /// <summary>Forces TLS 1.2 so HTTPS to open.er-api.com works on .NET Framework 4.8.</summary>
+        public static void EnsureTls12()
+        {
+            if ((ServicePointManager.SecurityProtocol & SecurityProtocolType.Tls12) != SecurityProtocolType.Tls12)
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            }
+        }
+
+        private static decimal Round6(decimal value)
+        {
+            return Math.Round(value, 6, MidpointRounding.AwayFromZero);
+        }
+
         private static HttpClient CreateClient()
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
             HttpClient client = new HttpClient();
-            client.Timeout = TimeSpan.FromSeconds(10);
+            client.Timeout = RequestTimeout;
             client.DefaultRequestHeaders.UserAgent.ParseAdd("EdgeTrade/1.0");
             return client;
         }

@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Threading.Tasks;
+using EdgeTrade.Data;
 
 namespace EdgeTrade.Services
 {
     /// <summary>
-    /// Deterministic offline rates (BDT per unit) for demos and when the live API
-    /// is unreachable. Does not touch the database.
+    /// Offline rate source. Reads the last live rates cached in
+    /// dbo.Currencies.LastApiRateToBdt; if the database is unreachable too,
+    /// returns built-in demo rates so the UI can still render.
     /// </summary>
     public class OfflineMockRateService : IExchangeRateProvider
     {
@@ -17,61 +20,60 @@ namespace EdgeTrade.Services
                 { "USD", 122.000000m },
                 { "EUR", 132.500000m },
                 { "GBP", 155.000000m },
-                { "SAR", 32.530000m },
-                { "AED", 33.220000m },
-                { "INR", 1.430000m },
-                { "MYR", 27.600000m },
-                { "SGD", 94.300000m },
-                { "CAD", 87.900000m },
-                { "AUD", 80.100000m },
-                { "JPY", 0.810000m },
-                { "CNY", 16.950000m },
-                { "KWD", 397.500000m },
-                { "QAR", 33.520000m }
+                { "SAR", 32.530000m }
             };
 
-        private readonly Dictionary<string, decimal> _rates;
-
-        public OfflineMockRateService()
-            : this(null)
-        {
-        }
-
-        /// <param name="overrides">Optional rates (BDT per unit) that replace or extend the defaults.</param>
-        public OfflineMockRateService(IDictionary<string, decimal> overrides)
-        {
-            _rates = new Dictionary<string, decimal>(DefaultRates, StringComparer.OrdinalIgnoreCase);
-            if (overrides != null)
-            {
-                foreach (KeyValuePair<string, decimal> pair in overrides)
-                {
-                    if (pair.Value > 0m)
-                    {
-                        _rates[pair.Key.ToUpperInvariant()] = pair.Value;
-                    }
-                }
-            }
-            _rates["BDT"] = 1m;
-        }
-
-        public string ProviderName
-        {
-            get { return "Offline mock rates"; }
-        }
-
-        public bool IsLive
+        public bool IsLiveApiConnected
         {
             get { return false; }
         }
 
-        public Dictionary<string, decimal> GetRatesToBdt()
+        public DateTime LastUpdated { get; private set; }
+
+        /// <summary>True when the last call used built-in defaults because the database was unavailable.</summary>
+        public bool UsedBuiltInDefaults { get; private set; }
+
+        public Task<Dictionary<string, decimal>> FetchLatestRatesInBdtAsync()
         {
-            return new Dictionary<string, decimal>(_rates, StringComparer.OrdinalIgnoreCase);
+            return Task.Run(() => LoadCachedRates());
         }
 
-        public Task<Dictionary<string, decimal>> GetRatesToBdtAsync()
+        /// <summary>Synchronous read of the cached rates (BDT per unit) for active currencies.</summary>
+        public Dictionary<string, decimal> LoadCachedRates()
         {
-            return Task.FromResult(GetRatesToBdt());
+            try
+            {
+                DataTable table = DbHelper.ExecuteDataTable(
+                    "SELECT CurrencyCode, LastApiRateToBdt, UpdatedAt FROM dbo.Currencies WHERE IsActive = 1;");
+
+                Dictionary<string, decimal> rates = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+                DateTime newest = DateTime.MinValue;
+                foreach (DataRow row in table.Rows)
+                {
+                    rates[DbHelper.GetString(row, "CurrencyCode")] = DbHelper.GetDecimal(row, "LastApiRateToBdt");
+                    DateTime updated = DbHelper.GetDateTime(row, "UpdatedAt");
+                    if (updated > newest)
+                    {
+                        newest = updated;
+                    }
+                }
+
+                if (rates.Count > 0)
+                {
+                    rates["BDT"] = 1m;
+                    LastUpdated = newest;
+                    UsedBuiltInDefaults = false;
+                    return rates;
+                }
+            }
+            catch (Exception)
+            {
+                // Database unavailable: fall through to built-in demo rates.
+            }
+
+            UsedBuiltInDefaults = true;
+            LastUpdated = DateTime.Now;
+            return new Dictionary<string, decimal>(DefaultRates, StringComparer.OrdinalIgnoreCase);
         }
     }
 }

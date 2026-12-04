@@ -30,6 +30,7 @@ USE EdgeTradeDB;
 GO
 
 /* ---------- Drop in dependency order ---------- */
+IF OBJECT_ID(N'dbo.CurrencyRateHistory', N'U') IS NOT NULL DROP TABLE dbo.CurrencyRateHistory;
 IF OBJECT_ID(N'dbo.TargetWatchers',   N'U') IS NOT NULL DROP TABLE dbo.TargetWatchers;
 IF OBJECT_ID(N'dbo.DepositRequests',  N'U') IS NOT NULL DROP TABLE dbo.DepositRequests;
 IF OBJECT_ID(N'dbo.Trades',           N'U') IS NOT NULL DROP TABLE dbo.Trades;
@@ -188,6 +189,18 @@ CREATE TABLE dbo.PlatformSettings
 );
 GO
 
+/* ---------- CurrencyRateHistory (daily live-API snapshots for trend charts) ---------- */
+CREATE TABLE dbo.CurrencyRateHistory
+(
+    HistoryId     INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CurrencyRateHistory PRIMARY KEY,
+    CurrencyCode  CHAR(3)        NOT NULL CONSTRAINT FK_CurrencyRateHistory_Currency REFERENCES dbo.Currencies (CurrencyCode),
+    RateDate      DATE           NOT NULL,
+    RateToBdt     DECIMAL(18,6)  NOT NULL CONSTRAINT CK_CurrencyRateHistory_Rate CHECK (RateToBdt > 0),
+    UpdatedAt     DATETIME2(0)   NOT NULL CONSTRAINT DF_CurrencyRateHistory_UpdatedAt DEFAULT (GETDATE()),
+    CONSTRAINT UQ_CurrencyRateHistory_Day UNIQUE (CurrencyCode, RateDate)
+);
+GO
+
 /* =====================================================================
    SEED DATA
    ===================================================================== */
@@ -286,6 +299,21 @@ INSERT INTO dbo.TargetWatchers (UserId, BaseCurrency, QuoteCurrency, Direction, 
     (@rafiq, 'USD', 'BDT', N'BuyBelow', 121.000000, 500.0000, N'Watching');
 GO
 
+/* Demo rate history: 7 prior days around the seeded rates (deterministic ±0.6% wiggle)
+   so the 7-day trend chart has data before the first live fetch. Live fetches then
+   upsert one real snapshot per currency per day. */
+;WITH Days AS (SELECT d FROM (VALUES (1),(2),(3),(4),(5),(6),(7)) v(d))
+INSERT INTO dbo.CurrencyRateHistory (CurrencyCode, RateDate, RateToBdt)
+SELECT c.CurrencyCode,
+       DATEADD(DAY, -Days.d, CAST(GETDATE() AS DATE)),
+       CASE WHEN c.CurrencyCode = 'BDT' THEN 1
+            ELSE CAST(c.LastApiRateToBdt * (1 + ((Days.d * 7 + ASCII(c.CurrencyCode)) % 13 - 6) / 1000.0) AS DECIMAL(18,6)) END
+FROM dbo.Currencies c CROSS JOIN Days;
+
+INSERT INTO dbo.CurrencyRateHistory (CurrencyCode, RateDate, RateToBdt)
+SELECT CurrencyCode, CAST(GETDATE() AS DATE), LastApiRateToBdt FROM dbo.Currencies;
+GO
+
 /* ---------- Summary ---------- */
 SELECT 'Currencies' AS TableName, COUNT(*) AS [Rows] FROM dbo.Currencies
 UNION ALL SELECT 'Users',            COUNT(*) FROM dbo.Users
@@ -294,5 +322,6 @@ UNION ALL SELECT 'MarketOrders',     COUNT(*) FROM dbo.MarketOrders
 UNION ALL SELECT 'Trades',           COUNT(*) FROM dbo.Trades
 UNION ALL SELECT 'DepositRequests',  COUNT(*) FROM dbo.DepositRequests
 UNION ALL SELECT 'TargetWatchers',   COUNT(*) FROM dbo.TargetWatchers
-UNION ALL SELECT 'PlatformSettings', COUNT(*) FROM dbo.PlatformSettings;
+UNION ALL SELECT 'PlatformSettings', COUNT(*) FROM dbo.PlatformSettings
+UNION ALL SELECT 'CurrencyRateHistory', COUNT(*) FROM dbo.CurrencyRateHistory;
 GO
