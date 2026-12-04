@@ -43,7 +43,6 @@ namespace EdgeTrade.Forms
                 new TextBlock(heading.ToUpperInvariant(), Theme.UiSemibold(10f), Theme.Lavender),
                 new TextBlock("EdgeTrade escrow settlement · " + reference, Theme.Ui(8.75f), Theme.Muted));
             brand.Add(titles, 1f);
-            brand.RowHeight = Theme.S(54);
 
             TextBlock amount = new TextBlock(headline, Theme.MonoSemibold(18f), headlineColor);
             amount.TextAlign = ContentAlignment.MiddleCenter;

@@ -52,7 +52,7 @@ namespace EdgeTrade.UserControls
             RowPanel tabsRow = new RowPanel();
             tabsRow.Add(_tabs, 0f);
             _tabs.Width = Theme.S(620);
-            tabsRow.Add(new Panel { BackColor = Color.Transparent, Width = 1 }, 1f);
+            tabsRow.Add(Ui.Flex(), 1f);
             tabsRow.RowHeight = Theme.S(42);
 
             _cards = new WrapGrid();
@@ -354,18 +354,17 @@ namespace EdgeTrade.UserControls
                 int x = DrawPill(g, pad, pad, sell ? "SELL AD" : "BUY AD", accent);
                 Theme.DrawText(g, _order.PairSymbol, Theme.UiSemibold(11f), new Rectangle(x + Theme.S(10), pad, Theme.S(120), Theme.S(22)),
                     Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
-                Theme.DrawText(g, "#" + _order.OrderId + " · " + Ui.TimeAgo(_order.CreatedAt), Theme.Mono(8f),
-                    new Rectangle(x + Theme.S(110), pad, Theme.S(170), Theme.S(22)), Theme.Faint, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+                Theme.DrawText(g, "#" + _order.OrderId + " · " + Ui.TimeAgo(_order.CreatedAt), Theme.Ui(8.25f),
+                    new Rectangle(x + Theme.S(96), pad, Theme.S(140), Theme.S(22)), Theme.Faint, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
                 Theme.DrawText(g, Ui.Rate(_order.OfferedRate) + " " + _order.QuoteCurrency, Theme.MonoSemibold(11.5f),
                     new Rectangle(Width / 2, pad, Width / 2 - pad, Theme.S(22)), Theme.Gold, TextFormatFlags.VerticalCenter | TextFormatFlags.Right);
 
                 decimal pct = _order.TotalQuantity > 0m ? _order.FilledQuantity / _order.TotalQuantity * 100m : 0m;
                 int y = pad + Theme.S(38);
-                Theme.DrawText(g, "Filled " + Ui.Amount(_order.FilledQuantity) + " / " + Ui.Amount(_order.TotalQuantity) + " " + _order.BaseCurrency
-                    + "  (" + pct.ToString("0", CultureInfo.InvariantCulture) + "%)", Theme.Mono(8.5f),
-                    new Rectangle(pad, y, Width - pad * 2, Theme.S(18)), Theme.Muted, TextFormatFlags.Left);
-                Theme.DrawText(g, "Limits " + Ui.Amount(_order.EffectiveMinFill) + " – " + Ui.Amount(_order.EffectiveMaxFill), Theme.Mono(8.5f),
-                    new Rectangle(pad, y, Width - pad * 2, Theme.S(18)), Theme.Muted, TextFormatFlags.Right);
+                Theme.DrawText(g, "Filled " + Ui.Amount(_order.FilledQuantity) + " of " + Ui.Amount(_order.TotalQuantity) + " " + _order.BaseCurrency,
+                    Theme.Ui(8.75f), new Rectangle(pad, y, Width - pad * 2 - Theme.S(60), Theme.S(18)), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+                Theme.DrawText(g, pct.ToString("0", CultureInfo.InvariantCulture) + "%", Theme.MonoSemibold(8.75f),
+                    new Rectangle(pad, y, Width - pad * 2, Theme.S(18)), pct > 0m ? Theme.Buy : Theme.Muted, TextFormatFlags.Right);
 
                 RectangleF bar = new RectangleF(pad, y + Theme.S(24), Width - pad * 2, Theme.S(8));
                 Theme.FillRounded(g, bar, bar.Height / 2f, Theme.Input);

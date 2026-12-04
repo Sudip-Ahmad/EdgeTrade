@@ -11,6 +11,24 @@ namespace EdgeTrade.Controls
     /// <summary>Factory helpers so every screen is built from the same pieces.</summary>
     public static class Ui
     {
+        /// <summary>Invisible 1px spacer that takes the free width in a RowPanel.</summary>
+        public static Control Flex()
+        {
+            Panel spacer = new Panel();
+            spacer.BackColor = Color.Transparent;
+            spacer.Width = 1;
+            spacer.Height = 1;
+            return spacer;
+        }
+
+        /// <summary>Compact rate for dense tables (5 significant digits).</summary>
+        public static string ShortRate(decimal rate)
+        {
+            decimal abs = Math.Abs(rate);
+            string format = abs >= 1000m ? "#,##0" : abs >= 100m ? "0.0" : abs >= 10m ? "0.00" : abs >= 1m ? "0.000" : "0.0000##";
+            return rate.ToString(format, CultureInfo.InvariantCulture);
+        }
+
         public static TextBlock Text(string text, Font font, Color color)
         {
             return new TextBlock(text, font, color);
@@ -125,7 +143,7 @@ namespace EdgeTrade.Controls
             {
                 titleRow.AddFixed(badge);
             }
-            titleRow.Add(new Panel { BackColor = Color.Transparent, Width = 1 }, 1f);
+            titleRow.Add(Ui.Flex(), 1f);
             left.AddRange(titleRow, Subtitle(subtitle));
             row.Add(left, 1f);
 
@@ -167,7 +185,6 @@ namespace EdgeTrade.Controls
             {
                 top.AddFixed(hint);
             }
-            top.RowHeight = Math.Max(Theme.S(18), hint == null ? 0 : hint.Height);
             stack.AddRange(top, input);
             return stack;
         }
@@ -227,7 +244,7 @@ namespace EdgeTrade.Controls
             value.SingleLine = true;
             value.TextAlign = ContentAlignment.MiddleRight;
             row.Add(left, 1f);
-            row.Add(value, 1.4f);
+            row.Add(value, 1.8f);
             return row;
         }
 
@@ -264,9 +281,8 @@ namespace EdgeTrade.Controls
             icon.Width = Theme.S(22);
             icon.SingleLine = true;
             top.AddFixed(icon);
-            top.RowHeight = Theme.S(22);
 
-            value = new TextBlock("—", Theme.MonoSemibold(15f), accent);
+            value = new TextBlock("—", Theme.Display(16f), accent);
             value.SingleLine = true;
             sub = new TextBlock(string.Empty, Theme.Ui(8.75f), Theme.Muted);
             sub.SingleLine = true;

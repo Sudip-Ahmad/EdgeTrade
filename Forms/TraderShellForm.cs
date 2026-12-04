@@ -38,11 +38,11 @@ namespace EdgeTrade.Forms
             _trader = trader;
             Text = "EdgeTrade — " + trader.FullName;
 
-            AddNav("market", Theme.Glyph.Swap, "P2P Marketplace", () => new MarketplaceView());
+            AddNav("market", Theme.Glyph.Swap, "Marketplace", () => new MarketplaceView());
             AddNav("wallets", Theme.Glyph.Wallet, "Wallets", () => new WalletsView());
-            AddNav("orders", Theme.Glyph.Orders, "My orders & watchers", () => new MyOrdersView());
+            AddNav("orders", Theme.Glyph.Orders, "My orders", () => new MyOrdersView());
             AddNav("analytics", Theme.Glyph.Chart, "Analytics", () => new AnalyticsView());
-            AddNav("ledger", Theme.Glyph.Ledger, "Trade ledger", () => new LedgerView());
+            AddNav("ledger", Theme.Glyph.Ledger, "Ledger", () => new LedgerView());
             AddNav("settings", Theme.Glyph.Settings, "Settings", () => new UserSettingsView());
         }
 

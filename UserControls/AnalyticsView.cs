@@ -19,7 +19,7 @@ namespace EdgeTrade.UserControls
     /// </summary>
     public partial class AnalyticsView : ViewBase
     {
-        private static readonly string[] MatrixCodes = { "USD", "EUR", "GBP", "SAR", "AED", "INR", "MYR" };
+        private static readonly string[] MatrixCodes = { "USD", "EUR", "GBP", "SAR", "AED", "INR" };
 
         private readonly RateHistoryRepository _history = new RateHistoryRepository();
         private readonly MarketOrderRepository _orders = new MarketOrderRepository();
@@ -133,8 +133,8 @@ namespace EdgeTrade.UserControls
             _table.AddColumn("baseIn", "1 base =", 13, CellKind.Mono, true);
             _table.AddColumn("d7", "7d", 10, CellKind.Badge, true);
             _table.AddColumn("d30", "30d", 10, CellKind.Badge, true);
-            _table.AddColumn("ask", "Best P2P ask", 15, CellKind.Mono, true);
-            _table.AddColumn("bid", "Best P2P bid", 15, CellKind.Mono, true);
+            _table.AddColumn("ask", "Best P2P ask", 15, CellKind.TwoLine, true);
+            _table.AddColumn("bid", "Best P2P bid", 15, CellKind.TwoLine, true);
 
             Page.AddRange(header, chartCard, middle, Ui.GridCard("All currencies", _tableSearch, _table));
         }
@@ -243,7 +243,7 @@ namespace EdgeTrade.UserControls
                 return;
             }
             decimal rate = from == to ? 1m : LiveRateStore.GetCrossRate(from, to);
-            _convRate.Text = rate > 0m ? "1 " + from + " = " + Ui.Rate(rate) + " " + to + "   ·   " + Ui.RateStatus() : "No live rate for " + from + "/" + to;
+            _convRate.Text = rate > 0m ? "1 " + from + " = " + Ui.Rate(rate) + " " + to + " (live)" : "No live rate for " + from + "/" + to;
             if (!_convAmount.TryGetDecimal(out amount) || rate <= 0m)
             {
                 _convResult.Text = "—";
@@ -269,7 +269,7 @@ namespace EdgeTrade.UserControls
             if (_matrix.Columns.Count != codes.Count + 1)
             {
                 _matrix.Columns.Clear();
-                _matrix.AddColumn("row", "1 unit of", 10, CellKind.MonoBold, false);
+                _matrix.AddColumn("row", "Base", 9, CellKind.MonoBold, false);
                 foreach (string code in codes)
                 {
                     _matrix.AddColumn(code, code, 12, CellKind.Mono, true);
@@ -282,7 +282,7 @@ namespace EdgeTrade.UserControls
                 values[0] = row;
                 for (int i = 0; i < codes.Count; i++)
                 {
-                    values[i + 1] = row == codes[i] ? "1" : Ui.Rate(LiveRateStore.GetCrossRate(row, codes[i]));
+                    values[i + 1] = row == codes[i] ? "1" : Ui.ShortRate(LiveRateStore.GetCrossRate(row, codes[i]));
                 }
                 int index = _matrix.AddRow(row, values);
                 _matrix.Rows[index].Cells[0].Style.ForeColor = Theme.Lavender;
@@ -331,10 +331,10 @@ namespace EdgeTrade.UserControls
                     baseIn > 0m ? Ui.Rate(baseIn) : "—",
                     ChangeBadge(code, 7, inBase),
                     ChangeBadge(code, 30, inBase),
-                    best.Key > 0m ? Ui.Rate(best.Key) + "  " + Ui.Pct(CurrencyConverter.DeviationPercent(best.Key, inBase)) : "—",
-                    best.Value > 0m ? Ui.Rate(best.Value) + "  " + Ui.Pct(CurrencyConverter.DeviationPercent(best.Value, inBase)) : "—");
-                _table.Rows[index].Cells["ask"].Style.ForeColor = best.Key > 0m ? Theme.Buy : Theme.Faint;
-                _table.Rows[index].Cells["bid"].Style.ForeColor = best.Value > 0m ? Theme.Sell : Theme.Faint;
+                    best.Key > 0m ? new GridTwoLine(Ui.Rate(best.Key), Ui.Pct(CurrencyConverter.DeviationPercent(best.Key, inBase)) + " vs API", Theme.Buy)
+                                  : new GridTwoLine("—", "no sellers", Theme.Faint),
+                    best.Value > 0m ? new GridTwoLine(Ui.Rate(best.Value), Ui.Pct(CurrencyConverter.DeviationPercent(best.Value, inBase)) + " vs API", Theme.Sell)
+                                    : new GridTwoLine("—", "no buyers", Theme.Faint));
             }
             _table.EmptyText = "No currency matches \"" + filter + "\".";
             _table.ResumeLayout();

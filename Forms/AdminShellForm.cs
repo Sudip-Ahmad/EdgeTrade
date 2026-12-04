@@ -31,10 +31,10 @@ namespace EdgeTrade.Forms
             _admin = admin;
             Text = "EdgeTrade — Admin console";
 
-            AddNav("dash", Theme.Glyph.Dashboard, "Platform dashboard", () => new AdminDashboardView());
-            AddNav("approvals", Theme.Glyph.Approve, "Deposit approvals", () => new ApprovalsView());
-            AddNav("config", Theme.Glyph.Sliders, "Market & fee config", () => new MarketConfigView());
-            AddNav("moderation", Theme.Glyph.Shield, "Users & ad moderation", () => new ModerationView());
+            AddNav("dash", Theme.Glyph.Dashboard, "Dashboard", () => new AdminDashboardView());
+            AddNav("approvals", Theme.Glyph.Approve, "Approvals", () => new ApprovalsView());
+            AddNav("config", Theme.Glyph.Sliders, "Market config", () => new MarketConfigView());
+            AddNav("moderation", Theme.Glyph.Shield, "Moderation", () => new ModerationView());
         }
 
         public Admin CurrentAdmin

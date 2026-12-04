@@ -45,7 +45,6 @@ namespace EdgeTrade.Forms
                 new TextBlock("Trade 60 currencies peer-to-peer", Theme.UiSemibold(10.5f), Theme.Text),
                 new TextBlock("Escrow-protected trades, priced against live interbank rates.", Theme.Ui(8.75f), Theme.Muted));
             brand.Add(intro, 1f);
-            brand.RowHeight = Theme.S(50);
 
             _fullName = Input("e.g. Nadia Islam", false);
             _username = Input("3–30 letters, digits, _ or .", false);

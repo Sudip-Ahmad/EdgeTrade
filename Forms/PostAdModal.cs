@@ -98,7 +98,7 @@ namespace EdgeTrade.Forms
             StackPanel rows;
             RoundedPanel summary = Ui.SummaryBox(out rows);
             rows.AddRange(
-                Ui.SummaryRow("Live API benchmark", out _benchmark, Theme.Lavender, false),
+                Ui.SummaryRow("Live benchmark", out _benchmark, Theme.Lavender, false),
                 Ui.SummaryRow("Locked in escrow", out _escrow, Theme.Gold, false),
                 Ui.SummaryRow("You will receive", out _payout, Theme.Buy, true));
             _payoutLabel = (TextBlock)((RowPanel)rows.Controls[2]).Controls[0];
@@ -175,7 +175,7 @@ namespace EdgeTrade.Forms
             _submit.Text = IsSell ? "Post sell ad" : "Post buy ad";
             _submit.Variant = IsSell ? ButtonVariant.Sell : ButtonVariant.Buy;
             _submit.Width = Math.Max(_submit.GetPreferredSize(Size.Empty).Width, Theme.S(140));
-            _payoutLabel.Text = IsSell ? "Expected payout (after fee)" : "You will receive";
+            _payoutLabel.Text = IsSell ? "Payout after fee" : "You will receive";
             UpdateAvailable();
             UpdatePreview();
         }
@@ -240,7 +240,7 @@ namespace EdgeTrade.Forms
             decimal lower = PriceBandViolationException.CalculateLowerBound(bench, _bandPct);
             decimal upper = PriceBandViolationException.CalculateUpperBound(bench, _bandPct);
             _bandHint.Text = bench > 0m ? "Band " + Ui.Rate(lower) + " – " + Ui.Rate(upper) : string.Empty;
-            _benchmark.Text = bench > 0m ? "1 " + Target + " = " + Ui.Rate(bench) + " " + quote + " · " + Ui.RateStatus() : "unavailable";
+            _benchmark.Text = bench > 0m ? "1 " + Target + " = " + Ui.Rate(bench) + " " + quote : "unavailable";
 
             decimal rate;
             bool hasRate = _rate.TryGetDecimal(out rate);

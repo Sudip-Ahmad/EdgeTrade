@@ -69,7 +69,7 @@ namespace EdgeTrade.UserControls
             filters.Gap = Theme.S(18);
             filters.AddFixed(_search);
             filters.AddFixed(_hideEmpty);
-            filters.Add(new Panel { BackColor = Color.Transparent, Width = 1 }, 1f);
+            filters.Add(Ui.Flex(), 1f);
             filters.RowHeight = Theme.S(40);
 
             _cards = new WrapGrid();
@@ -153,7 +153,7 @@ namespace EdgeTrade.UserControls
             _kpiTotal.Text = symbol + Ui.Amount((available + escrow) / pricingRate);
             _kpiTotalSub.Text = "Valued at live rates in " + pricing;
             _kpiAvailable.Text = symbol + Ui.Amount(available / pricingRate);
-            _kpiAvailableSub.Text = "Spendable on new trades and withdrawals";
+            _kpiAvailableSub.Text = "Spendable now";
             _kpiEscrow.Text = symbol + Ui.Amount(escrow / pricingRate);
             _kpiEscrowSub.Text = "Backing your open ads";
             _kpiHeld.Text = held + " of " + _data.Count;
@@ -290,9 +290,9 @@ namespace EdgeTrade.UserControls
                     TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
 
                 int textX = tile.Right + Theme.S(12);
-                Theme.DrawText(g, _wallet.CurrencyCode + (home ? "  ·  pricing" : string.Empty), Theme.UiSemibold(10.5f),
-                    new Rectangle(textX, pad, Width / 2, Theme.S(22)), Theme.Text, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-                Theme.DrawText(g, _name, Theme.Ui(8.5f), new Rectangle(textX, pad + Theme.S(22), Width / 2 - Theme.S(20), Theme.S(18)),
+                Theme.DrawText(g, _wallet.CurrencyCode, Theme.UiSemibold(10.5f),
+                    new Rectangle(textX, pad, Width / 2 - textX, Theme.S(22)), home ? Theme.Lavender : Theme.Text, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+                Theme.DrawText(g, _name, Theme.Ui(8.5f), new Rectangle(textX, pad + Theme.S(22), Width / 2 - textX, Theme.S(18)),
                     Theme.Muted, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
 
                 decimal total = _wallet.TotalBalance;
