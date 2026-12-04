@@ -220,7 +220,7 @@ namespace EdgeTrade.Data
                 WalletRepository.EnsureWallet(conn, tx, userId, draft.EscrowCurrency);
                 WalletRepository.LockEscrow(conn, tx, userId, draft.EscrowCurrency, escrow);
 
-                return Convert.ToInt32(DbHelper.ExecuteScalar(conn, tx,
+                int orderId = Convert.ToInt32(DbHelper.ExecuteScalar(conn, tx,
                     "INSERT INTO dbo.MarketOrders (CreatorUserId, OrderSide, BaseCurrency, QuoteCurrency, TotalQuantity, " +
                     "    RemainingQuantity, MinOrderLimit, MaxOrderLimit, OfferedRate, EscrowLockedAmount, Status) " +
                     "VALUES (@UserId, @Side, @Base, @Quote, @Qty, @Qty, @Min, @Max, @Rate, @Escrow, 'Open'); " +
@@ -234,6 +234,13 @@ namespace EdgeTrade.Data
                     DbHelper.AmountParam("@Max", max),
                     DbHelper.RateParam("@Rate", rate),
                     DbHelper.AmountParam("@Escrow", escrow)));
+
+                AuditRepository.Log(conn, tx,
+                    "Posted " + (side == MarketOrder.SideSellOffer ? "a sell" : "a buy") + " ad #" + orderId + ": "
+                    + CurrencyConverter.FormatAmount(qty, baseCode) + " @ " + CurrencyConverter.FormatRate(rate) + " " + quoteCode
+                    + " (escrow " + CurrencyConverter.FormatAmount(escrow, draft.EscrowCurrency) + ")",
+                    AuditRepository.LevelInfo);
+                return orderId;
             });
         }
 
@@ -268,6 +275,12 @@ namespace EdgeTrade.Data
             DbHelper.ExecuteNonQuery(conn, tx,
                 "UPDATE dbo.MarketOrders SET Status = 'Cancelled', EscrowLockedAmount = 0 WHERE OrderId = @OrderId;",
                 DbHelper.Param("@OrderId", order.OrderId));
+
+            bool byOwner = Session.CurrentUser == null || Session.CurrentUser.UserId == order.CreatorUserId;
+            AuditRepository.Log(conn, tx,
+                (byOwner ? "Cancelled ad #" : "Force-cancelled ad #") + order.OrderId + " (" + order.PairSymbol + ") and released "
+                + CurrencyConverter.FormatAmount(order.EscrowLockedAmount, order.EscrowCurrency) + " from escrow",
+                byOwner ? AuditRepository.LevelInfo : AuditRepository.LevelWarning);
         }
 
         // ---------------------------------------------------------------
@@ -383,8 +396,77 @@ namespace EdgeTrade.Data
                         DbHelper.AmountParam("@FeeBdt", feeBdt));
                 }
 
+                string makerName = Convert.ToString(DbHelper.ExecuteScalar(conn, tx,
+                    "SELECT Username FROM dbo.Users WHERE UserId = @UserId;", DbHelper.Param("@UserId", order.CreatorUserId)));
+                AuditRepository.Log(conn, tx,
+                    (order is SellOfferOrder ? "Bought " : "Sold ") + CurrencyConverter.FormatAmount(qty, order.BaseCurrency)
+                    + (order is SellOfferOrder ? " from " : " to ") + makerName + " on " + order.PairSymbol
+                    + " @ " + CurrencyConverter.FormatRate(order.OfferedRate) + " (trade #" + tradeId + ")",
+                    AuditRepository.LevelSuccess);
+
                 return tradeId;
             });
+        }
+
+        /// <summary>
+        /// Best open P2P prices per base currency for ads priced in <paramref name="quoteCurrency"/>:
+        /// lowest ask (sell ads) and highest bid (buy ads). Columns: BaseCurrency, BestAsk, BestBid, AdCount.
+        /// </summary>
+        public DataTable GetBestPrices(string quoteCurrency)
+        {
+            return DbHelper.ExecuteDataTable(
+                "SELECT o.BaseCurrency, " +
+                "       MIN(CASE WHEN o.OrderSide = 'SellOffer' THEN o.OfferedRate END) AS BestAsk, " +
+                "       MAX(CASE WHEN o.OrderSide = 'BuyBid' THEN o.OfferedRate END) AS BestBid, " +
+                "       COUNT(*) AS AdCount " +
+                "FROM dbo.MarketOrders o INNER JOIN dbo.Users u ON u.UserId = o.CreatorUserId " +
+                "WHERE o.QuoteCurrency = @Quote AND o.Status IN ('Open', 'PartiallyFilled') AND o.RemainingQuantity > 0 " +
+                "  AND u.Status = 'Active' " +
+                "GROUP BY o.BaseCurrency;",
+                DbHelper.Param("@Quote", Validator.NormalizeCurrencyCode(quoteCurrency)));
+        }
+
+        // ---------------------------------------------------------------
+        // Advertiser reputation (shown next to every ad)
+        // ---------------------------------------------------------------
+
+        /// <summary>Public trading stats of an advertiser.</summary>
+        public class AdvertiserStats
+        {
+            public int UserId { get; set; }
+            public string FullName { get; set; }
+            public string Username { get; set; }
+            public int TradeCount { get; set; }
+            public decimal CompletionPct { get; set; }
+        }
+
+        /// <summary>
+        /// Trade count (as buyer or seller) and completion rate (ads not cancelled / all ads)
+        /// for every active user, keyed by UserId.
+        /// </summary>
+        public Dictionary<int, AdvertiserStats> GetAdvertiserStats()
+        {
+            DataTable table = DbHelper.ExecuteDataTable(
+                "SELECT u.UserId, u.FullName, u.Username, " +
+                "       (SELECT COUNT(*) FROM dbo.Trades t WHERE t.BuyerUserId = u.UserId OR t.SellerUserId = u.UserId) AS TradeCount, " +
+                "       (SELECT COUNT(*) FROM dbo.MarketOrders o WHERE o.CreatorUserId = u.UserId) AS AdCount, " +
+                "       (SELECT COUNT(*) FROM dbo.MarketOrders o WHERE o.CreatorUserId = u.UserId AND o.Status <> 'Cancelled') AS KeptCount " +
+                "FROM dbo.Users u;");
+
+            Dictionary<int, AdvertiserStats> stats = new Dictionary<int, AdvertiserStats>();
+            foreach (DataRow row in table.Rows)
+            {
+                int ads = DbHelper.GetInt(row, "AdCount");
+                int kept = DbHelper.GetInt(row, "KeptCount");
+                AdvertiserStats s = new AdvertiserStats();
+                s.UserId = DbHelper.GetInt(row, "UserId");
+                s.FullName = DbHelper.GetString(row, "FullName");
+                s.Username = DbHelper.GetString(row, "Username");
+                s.TradeCount = DbHelper.GetInt(row, "TradeCount");
+                s.CompletionPct = ads == 0 ? 100m : Math.Round(kept * 100m / ads, 1);
+                stats[s.UserId] = s;
+            }
+            return stats;
         }
 
         // ---------------------------------------------------------------

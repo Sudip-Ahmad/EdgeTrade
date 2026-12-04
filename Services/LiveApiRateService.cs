@@ -50,6 +50,12 @@ namespace EdgeTrade.Services
 
         public bool IsLiveApiConnected { get; private set; }
 
+        /// <summary>
+        /// Every currency the API quoted on the last successful fetch (BDT per unit), including
+        /// ones not traded on EdgeTrade yet. Used by the admin "Add currency" dialog.
+        /// </summary>
+        public static Dictionary<string, decimal> LastAllRatesToBdt { get; private set; }
+
         public DateTime LastUpdated { get; private set; }
 
         /// <summary>Message of the last failed live fetch, or null.</summary>
@@ -61,6 +67,7 @@ namespace EdgeTrade.Services
             {
                 string json = await DownloadJsonAsync(_apiUrl).ConfigureAwait(false);
                 Dictionary<string, decimal> perUsd = ParseUsdRates(json);
+                LastAllRatesToBdt = BuildAllRatesToBdt(perUsd);
                 Dictionary<string, decimal> cached = LoadActiveCurrencies();
                 Dictionary<string, decimal> ratesToBdt = BuildRatesToBdt(perUsd, cached);
 
@@ -195,6 +202,27 @@ namespace EdgeTrade.Services
                 ratesToBdt["USD"] = Round6(usdToBdt);
             }
             return ratesToBdt;
+        }
+
+        /// <summary>Converts every API rate (units per USD) into BDT per unit.</summary>
+        public static Dictionary<string, decimal> BuildAllRatesToBdt(Dictionary<string, decimal> perUsd)
+        {
+            Dictionary<string, decimal> all = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            decimal usdToBdt;
+            if (perUsd == null || !perUsd.TryGetValue("BDT", out usdToBdt) || usdToBdt <= 0m)
+            {
+                return all;
+            }
+            foreach (KeyValuePair<string, decimal> pair in perUsd)
+            {
+                decimal rate = Round6(usdToBdt / pair.Value);
+                if (rate > 0m)
+                {
+                    all[pair.Key] = rate;
+                }
+            }
+            all["BDT"] = 1m;
+            return all;
         }
 
         /// <summary>Active currency codes with their cached rate. Falls back to the core set if the DB is down.</summary>

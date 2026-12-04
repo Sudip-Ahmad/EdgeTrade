@@ -28,6 +28,39 @@ namespace EdgeTrade.Data
                 DbHelper.Param("@UserId", userId));
         }
 
+        /// <summary>
+        /// Everything that moved money for a user, newest first: P2P BUY / P2P SELL trades,
+        /// DEPOSIT requests and WITHDRAW payouts.
+        /// Columns: Ref, RefId, Kind (Trade/Deposit/Withdrawal), At, Pair, Type, Rate, Amount, Currency,
+        /// QuoteTotal, QuoteCurrency, Fee, FeeCurrency, Status, Counterparty.
+        /// </summary>
+        public DataTable GetLedger(int userId)
+        {
+            return DbHelper.ExecuteDataTable(
+                "SELECT 'T-' + RIGHT('00000' + CAST(t.TradeId AS VARCHAR(10)), 5) AS Ref, t.TradeId AS RefId, 'Trade' AS Kind, " +
+                "       t.ExecutedAt AS At, t.BaseCurrency + '/' + t.QuoteCurrency AS Pair, " +
+                "       CASE WHEN t.BuyerUserId = @UserId THEN 'P2P BUY' ELSE 'P2P SELL' END AS Type, " +
+                "       t.AgreedRate AS Rate, t.TradedQuantity AS Amount, t.BaseCurrency AS Currency, " +
+                "       t.QuoteTotalAmount AS QuoteTotal, t.QuoteCurrency, " +
+                "       CASE WHEN t.SellerUserId = @UserId THEN t.PlatformFeeAmount ELSE CAST(0 AS DECIMAL(18,4)) END AS Fee, " +
+                "       t.QuoteCurrency AS FeeCurrency, 'Settled' AS Status, cp.Username AS Counterparty " +
+                "FROM dbo.Trades t " +
+                "INNER JOIN dbo.Users cp ON cp.UserId = CASE WHEN t.BuyerUserId = @UserId THEN t.SellerUserId ELSE t.BuyerUserId END " +
+                "WHERE t.BuyerUserId = @UserId OR t.SellerUserId = @UserId " +
+                "UNION ALL " +
+                "SELECT 'D-' + RIGHT('00000' + CAST(d.RequestId AS VARCHAR(10)), 5), d.RequestId, 'Deposit', d.RequestedAt, d.CurrencyCode, " +
+                "       'DEPOSIT', NULL, d.Amount, d.CurrencyCode, NULL, NULL, CAST(0 AS DECIMAL(18,4)), d.CurrencyCode, d.Status, " +
+                "       d.PaymentMethod + ' · ' + d.ReferenceNo " +
+                "FROM dbo.DepositRequests d WHERE d.UserId = @UserId " +
+                "UNION ALL " +
+                "SELECT 'W-' + RIGHT('00000' + CAST(w.WithdrawalId AS VARCHAR(10)), 5), w.WithdrawalId, 'Withdrawal', w.CreatedAt, w.CurrencyCode, " +
+                "       'WITHDRAW', NULL, w.Amount, w.CurrencyCode, NULL, NULL, CAST(0 AS DECIMAL(18,4)), w.CurrencyCode, w.Status, " +
+                "       w.Destination " +
+                "FROM dbo.Withdrawals w WHERE w.UserId = @UserId " +
+                "ORDER BY At DESC;",
+                DbHelper.Param("@UserId", userId));
+        }
+
         /// <summary>Full details of one trade for the receipt dialog, or null.</summary>
         public DataRow GetTradeReceipt(int tradeId)
         {

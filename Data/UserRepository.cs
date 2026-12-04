@@ -97,6 +97,8 @@ namespace EdgeTrade.Data
                     "SELECT @UserId, CurrencyCode, 0, 0 FROM dbo.Currencies WHERE IsActive = 1;",
                     DbHelper.Param("@UserId", userId));
 
+                AuditRepository.Log(conn, tx, "New trader registered: @" + cleanUsername + " (pricing in " + currency + ")",
+                    AuditRepository.LevelSuccess);
                 return userId;
             });
         }

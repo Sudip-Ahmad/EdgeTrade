@@ -115,17 +115,44 @@ namespace EdgeTrade.Data
             }
 
             string code = Validator.NormalizeCurrencyCode(currencyCode);
-            return Convert.ToInt32(DbHelper.ExecuteScalar(
-                "IF NOT EXISTS (SELECT 1 FROM dbo.Currencies WHERE CurrencyCode = @Code AND IsActive = 1) " +
-                "    THROW 50001, 'Currency is not active.', 1; " +
-                "INSERT INTO dbo.DepositRequests (UserId, CurrencyCode, Amount, PaymentMethod, ReferenceNo, Status) " +
-                "VALUES (@UserId, @Code, @Amount, @Method, @Ref, 'Pending'); " +
-                "SELECT CAST(SCOPE_IDENTITY() AS INT);",
-                DbHelper.Param("@UserId", userId),
-                DbHelper.Param("@Code", code),
-                DbHelper.AmountParam("@Amount", Math.Round(amount, 4)),
-                DbHelper.Param("@Method", paymentMethod.Trim()),
-                DbHelper.Param("@Ref", referenceNo.Trim())));
+            decimal rounded = Math.Round(amount, 4);
+            return DbHelper.ExecuteInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
+            {
+                int requestId = Convert.ToInt32(DbHelper.ExecuteScalar(conn, tx,
+                    "IF NOT EXISTS (SELECT 1 FROM dbo.Currencies WHERE CurrencyCode = @Code AND IsActive = 1) " +
+                    "    THROW 50001, 'Currency is not active.', 1; " +
+                    "INSERT INTO dbo.DepositRequests (UserId, CurrencyCode, Amount, PaymentMethod, ReferenceNo, Status) " +
+                    "VALUES (@UserId, @Code, @Amount, @Method, @Ref, 'Pending'); " +
+                    "SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                    DbHelper.Param("@UserId", userId),
+                    DbHelper.Param("@Code", code),
+                    DbHelper.AmountParam("@Amount", rounded),
+                    DbHelper.Param("@Method", paymentMethod.Trim()),
+                    DbHelper.Param("@Ref", referenceNo.Trim())));
+
+                AuditRepository.Log(conn, tx,
+                    "Requested a deposit of " + CurrencyConverter.FormatAmount(rounded, code) + " via " + paymentMethod.Trim(),
+                    AuditRepository.LevelWarning);
+                return requestId;
+            });
+        }
+
+        /// <summary>
+        /// Deposit requests and withdrawals of a user, newest first.
+        /// Columns: Ref, Type (Deposit/Withdrawal), CurrencyCode, Amount, Method, Status, CreatedAt, Note.
+        /// </summary>
+        public DataTable GetWalletRequests(int userId)
+        {
+            return DbHelper.ExecuteDataTable(
+                "SELECT 'D-' + RIGHT('00000' + CAST(d.RequestId AS VARCHAR(10)), 5) AS Ref, 'Deposit' AS Type, d.CurrencyCode, d.Amount, " +
+                "       d.PaymentMethod + ' · ' + d.ReferenceNo AS Method, d.Status, d.RequestedAt AS CreatedAt, d.AdminNote AS Note " +
+                "FROM dbo.DepositRequests d WHERE d.UserId = @UserId " +
+                "UNION ALL " +
+                "SELECT 'W-' + RIGHT('00000' + CAST(w.WithdrawalId AS VARCHAR(10)), 5), 'Withdrawal', w.CurrencyCode, w.Amount, " +
+                "       w.Destination, w.Status, w.CreatedAt, NULL " +
+                "FROM dbo.Withdrawals w WHERE w.UserId = @UserId " +
+                "ORDER BY CreatedAt DESC;",
+                DbHelper.Param("@UserId", userId));
         }
 
         public DataTable GetDepositRequests(int userId)
@@ -142,16 +169,39 @@ namespace EdgeTrade.Data
         /// <summary>Withdraws from the available (non-escrowed) balance. Returns the new available balance.</summary>
         public decimal Withdraw(int userId, string currencyCode, decimal amount)
         {
+            return Withdraw(userId, currencyCode, amount, "Bank account on file");
+        }
+
+        /// <summary>
+        /// Withdraws from the available (non-escrowed) balance to <paramref name="destination"/>,
+        /// records it in dbo.Withdrawals and returns the new available balance.
+        /// </summary>
+        public decimal Withdraw(int userId, string currencyCode, decimal amount, string destination)
+        {
             if (amount <= 0m)
             {
                 throw new ArgumentOutOfRangeException("amount", "Withdrawal amount must be greater than zero.");
             }
+            if (!Validator.IsRequired(destination))
+            {
+                throw new ArgumentException("Destination account is required.", "destination");
+            }
 
             string code = Validator.NormalizeCurrencyCode(currencyCode);
             decimal rounded = Math.Round(amount, 4);
+            string target = destination.Trim().Length > 100 ? destination.Trim().Substring(0, 100) : destination.Trim();
             return DbHelper.ExecuteInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
             {
                 DebitAvailable(conn, tx, userId, code, rounded);
+                DbHelper.ExecuteNonQuery(conn, tx,
+                    "INSERT INTO dbo.Withdrawals (UserId, CurrencyCode, Amount, Destination, Status) " +
+                    "VALUES (@UserId, @Code, @Amount, @Destination, 'Completed');",
+                    DbHelper.Param("@UserId", userId),
+                    DbHelper.Param("@Code", code),
+                    DbHelper.AmountParam("@Amount", rounded),
+                    DbHelper.Param("@Destination", target));
+                AuditRepository.Log(conn, tx,
+                    "Withdrew " + CurrencyConverter.FormatAmount(rounded, code) + " to " + target, AuditRepository.LevelInfo);
                 return GetAvailableBalance(conn, tx, userId, code);
             });
         }
