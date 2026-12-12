@@ -20,7 +20,8 @@ namespace EdgeTrade.Data
                 "       t.QuoteTotalAmount, t.QuoteCurrency, " +
                 "       CASE WHEN t.SellerUserId = @UserId THEN t.PlatformFeeAmount ELSE 0 END AS FeePaid, " +
                 "       CASE WHEN t.SellerUserId = @UserId THEN t.QuoteTotalAmount - t.PlatformFeeAmount " +
-                "            ELSE t.QuoteTotalAmount END AS NetQuoteAmount " +
+                "            ELSE t.QuoteTotalAmount END AS NetQuoteAmount, " +
+                "       t.Status, t.SellerConfirmedAt, t.ReviewedAt, t.AdminNote, t.BuyerUserId, t.SellerUserId, cp.FullName AS CounterpartyName " +
                 "FROM dbo.Trades t " +
                 "INNER JOIN dbo.Users cp ON cp.UserId = CASE WHEN t.BuyerUserId = @UserId THEN t.SellerUserId ELSE t.BuyerUserId END " +
                 "WHERE t.BuyerUserId = @UserId OR t.SellerUserId = @UserId " +
@@ -43,7 +44,9 @@ namespace EdgeTrade.Data
                 "       t.AgreedRate AS Rate, t.TradedQuantity AS Amount, t.BaseCurrency AS Currency, " +
                 "       t.QuoteTotalAmount AS QuoteTotal, t.QuoteCurrency, " +
                 "       CASE WHEN t.SellerUserId = @UserId THEN t.PlatformFeeAmount ELSE CAST(0 AS DECIMAL(18,4)) END AS Fee, " +
-                "       t.QuoteCurrency AS FeeCurrency, 'Settled' AS Status, cp.Username AS Counterparty " +
+                "       t.QuoteCurrency AS FeeCurrency, " +
+                "       CASE t.Status WHEN 'Completed' THEN 'Settled' WHEN 'AwaitingSeller' THEN 'Awaiting seller' " +
+                "            WHEN 'AwaitingAdmin' THEN 'Awaiting admin' ELSE t.Status END AS Status, cp.Username AS Counterparty " +
                 "FROM dbo.Trades t " +
                 "INNER JOIN dbo.Users cp ON cp.UserId = CASE WHEN t.BuyerUserId = @UserId THEN t.SellerUserId ELSE t.BuyerUserId END " +
                 "WHERE t.BuyerUserId = @UserId OR t.SellerUserId = @UserId " +
@@ -69,7 +72,8 @@ namespace EdgeTrade.Data
                 "       t.BaseCurrency + '/' + t.QuoteCurrency AS Pair, t.TradedQuantity, t.AgreedRate, " +
                 "       t.QuoteTotalAmount, t.PlatformFeeAmount, t.QuoteTotalAmount - t.PlatformFeeAmount AS SellerNetAmount, " +
                 "       t.BuyerUserId, b.Username AS BuyerUsername, b.FullName AS BuyerFullName, " +
-                "       t.SellerUserId, s.Username AS SellerUsername, s.FullName AS SellerFullName " +
+                "       t.SellerUserId, s.Username AS SellerUsername, s.FullName AS SellerFullName, " +
+                "       t.Status, t.SellerConfirmedAt, t.ReviewedAt, t.AdminNote " +
                 "FROM dbo.Trades t " +
                 "INNER JOIN dbo.MarketOrders o ON o.OrderId = t.OrderId " +
                 "INNER JOIN dbo.Users b ON b.UserId = t.BuyerUserId " +
@@ -84,7 +88,7 @@ namespace EdgeTrade.Data
             return DbHelper.ExecuteDataTable(
                 "SELECT TOP (@Top) t.TradeId, t.ExecutedAt, t.TradedQuantity, t.AgreedRate, t.QuoteTotalAmount " +
                 "FROM dbo.Trades t " +
-                "WHERE t.BaseCurrency = @Base AND t.QuoteCurrency = @Quote " +
+                "WHERE t.BaseCurrency = @Base AND t.QuoteCurrency = @Quote AND t.Status = 'Completed' " +
                 "ORDER BY t.ExecutedAt DESC, t.TradeId DESC;",
                 DbHelper.Param("@Top", Math.Max(1, top)),
                 DbHelper.Param("@Base", baseCurrency),
@@ -100,7 +104,7 @@ namespace EdgeTrade.Data
                 "       CAST(SUM(t.QuoteTotalAmount) / NULLIF(SUM(t.TradedQuantity), 0) AS DECIMAL(18,6)) AS AvgRate, " +
                 "       SUM(t.TradedQuantity) AS Volume, COUNT(*) AS TradeCount " +
                 "FROM dbo.Trades t " +
-                "WHERE t.BaseCurrency = @Base AND t.QuoteCurrency = @Quote " +
+                "WHERE t.BaseCurrency = @Base AND t.QuoteCurrency = @Quote AND t.Status = 'Completed' " +
                 "  AND t.ExecutedAt >= DATEADD(DAY, -@Days, CAST(GETDATE() AS DATE)) " +
                 "GROUP BY CAST(t.ExecutedAt AS DATE) " +
                 "ORDER BY TradeDate;",
@@ -121,7 +125,7 @@ namespace EdgeTrade.Data
                 "            AS DECIMAL(18,4)) AS FeesPaidBdt " +
                 "FROM dbo.Trades t " +
                 "INNER JOIN dbo.Currencies q ON q.CurrencyCode = t.QuoteCurrency " +
-                "WHERE t.BuyerUserId = @UserId OR t.SellerUserId = @UserId;",
+                "WHERE (t.BuyerUserId = @UserId OR t.SellerUserId = @UserId) AND t.Status = 'Completed';",
                 DbHelper.Param("@UserId", userId));
         }
 
@@ -131,7 +135,7 @@ namespace EdgeTrade.Data
             return DbHelper.ExecuteDataTable(
                 "SELECT TOP (@Top) t.TradeId, t.ExecutedAt, t.BaseCurrency + '/' + t.QuoteCurrency AS Pair, " +
                 "       b.Username AS Buyer, s.Username AS Seller, t.TradedQuantity, t.AgreedRate, " +
-                "       t.QuoteTotalAmount, t.PlatformFeeAmount, t.QuoteCurrency " +
+                "       t.QuoteTotalAmount, t.PlatformFeeAmount, t.QuoteCurrency, t.Status " +
                 "FROM dbo.Trades t " +
                 "INNER JOIN dbo.Users b ON b.UserId = t.BuyerUserId " +
                 "INNER JOIN dbo.Users s ON s.UserId = t.SellerUserId " +

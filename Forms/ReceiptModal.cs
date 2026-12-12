@@ -7,6 +7,7 @@ using System.Text;
 using System.Windows.Forms;
 using EdgeTrade.Controls;
 using EdgeTrade.Data;
+using EdgeTrade.Models;
 using EdgeTrade.Utils;
 
 namespace EdgeTrade.Forms
@@ -110,10 +111,24 @@ namespace EdgeTrade.Forms
             decimal fee = DbHelper.GetDecimal(row, "PlatformFeeAmount");
             bool buyer = DbHelper.GetInt(row, "BuyerUserId") == viewerId;
             string reference = "T-" + tradeId.ToString("00000", CultureInfo.InvariantCulture);
+            string status = DbHelper.GetString(row, "Status");
+            bool held = TradeStatus.IsPending(status);
+            bool rejected = status == TradeStatus.Rejected;
 
-            ReceiptModal modal = new ReceiptModal(buyer ? "P2P purchase receipt" : "P2P sale receipt", reference,
-                (buyer ? "+" : "−") + Ui.Money(qty, baseCcy), buyer ? Theme.Buy : Theme.Sell);
-            modal.AddLine("Executed", DbHelper.GetDateTime(row, "ExecutedAt").ToString("dd MMM yyyy, HH:mm:ss", CultureInfo.InvariantCulture), Color.Empty);
+            string heading = held ? "P2P trade on hold" : rejected ? "P2P trade rejected" : buyer ? "P2P purchase receipt" : "P2P sale receipt";
+            Color headlineColor = held ? Theme.Gold : rejected ? Theme.Muted : buyer ? Theme.Buy : Theme.Sell;
+            ReceiptModal modal = new ReceiptModal(heading, reference, (buyer ? "+" : "−") + Ui.Money(qty, baseCcy), headlineColor);
+            modal.AddLine("Status", TradeStatus.Label(status), Ui.StatusColor(status));
+            modal.AddLine("Opened", DbHelper.GetDateTime(row, "ExecutedAt").ToString("dd MMM yyyy, HH:mm:ss", CultureInfo.InvariantCulture), Color.Empty);
+            if (row["SellerConfirmedAt"] != DBNull.Value)
+            {
+                modal.AddLine("Seller confirmed payment", DbHelper.GetDateTime(row, "SellerConfirmedAt").ToString("dd MMM yyyy, HH:mm:ss", CultureInfo.InvariantCulture), Color.Empty);
+            }
+            if (row["ReviewedAt"] != DBNull.Value)
+            {
+                modal.AddLine(rejected ? "Rejected by admin" : "Approved by admin",
+                    DbHelper.GetDateTime(row, "ReviewedAt").ToString("dd MMM yyyy, HH:mm:ss", CultureInfo.InvariantCulture), Color.Empty);
+            }
             modal.AddLine("Pair", DbHelper.GetString(row, "Pair"), Theme.Lavender);
             modal.AddLine("Operation", buyer ? "P2P BUY" : "P2P SELL", buyer ? Theme.Buy : Theme.Sell);
             modal.AddLine("Buyer", DbHelper.GetString(row, "BuyerFullName") + " (@" + DbHelper.GetString(row, "BuyerUsername") + ")", Color.Empty);
@@ -122,7 +137,20 @@ namespace EdgeTrade.Forms
             modal.AddLine("Quantity", Ui.Money(qty, baseCcy), Theme.Buy);
             modal.AddLine("Gross value", Ui.Money(total, quoteCcy), Color.Empty);
             modal.AddLine("Platform fee (paid by seller)", Ui.Money(fee, quoteCcy), Theme.Gold);
-            modal.AddLine(buyer ? "You paid" : "You received", Ui.Money(buyer ? total : total - fee, quoteCcy), buyer ? Theme.Sell : Theme.Buy);
+            if (held)
+            {
+                modal.AddLine(buyer ? "Held from you (payment)" : "Held from you (" + baseCcy + ")",
+                    buyer ? Ui.Money(total, quoteCcy) : Ui.Money(qty, baseCcy), Theme.Gold);
+                modal.AddLine("Next step", status == TradeStatus.AwaitingSeller ? "Seller confirms the payment arrived" : "Admin approves the release", Theme.Lavender);
+            }
+            else if (rejected)
+            {
+                modal.AddLine("Refunded", "All held funds were returned", Theme.Muted);
+            }
+            else
+            {
+                modal.AddLine(buyer ? "You paid" : "You received", Ui.Money(buyer ? total : total - fee, quoteCcy), buyer ? Theme.Sell : Theme.Buy);
+            }
             return modal;
         }
 

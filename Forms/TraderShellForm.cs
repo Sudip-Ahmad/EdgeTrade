@@ -20,6 +20,7 @@ namespace EdgeTrade.Forms
     {
         private readonly Trader _trader;
         private readonly MarketOrderRepository _orders = new MarketOrderRepository();
+        private int _awaitingMyConfirmation = -1;
 
         /// <summary>Designer-only constructor.</summary>
         public TraderShellForm()
@@ -81,7 +82,19 @@ namespace EdgeTrade.Forms
                     "SELECT (SELECT COUNT(*) FROM dbo.MarketOrders WHERE CreatorUserId = @U AND Status IN ('Open','PartiallyFilled')) " +
                     "     + (SELECT COUNT(*) FROM dbo.TargetWatchers WHERE UserId = @U AND Status = 'Watching');",
                     DbHelper.Param("@U", _trader.UserId)));
-                SetNavBadge("orders", open > 0 ? open.ToString() : null, Theme.Gold);
+                // Held trades where I am the seller and still have to confirm the buyer's payment.
+                int awaitingMe = Convert.ToInt32(DbHelper.ExecuteScalar(
+                    "SELECT COUNT(*) FROM dbo.Trades WHERE SellerUserId = @U AND Status = 'AwaitingSeller';",
+                    DbHelper.Param("@U", _trader.UserId)));
+                if (awaitingMe > 0 && awaitingMe > _awaitingMyConfirmation)
+                {
+                    Toaster.Show(this, awaitingMe == 1
+                        ? "A buyer opened a trade on your ad. Check that the payment arrived, then confirm it in My orders › Trades."
+                        : awaitingMe + " trades are waiting for you to confirm the buyer's payment (My orders › Trades).", ToastKind.Warning);
+                }
+                _awaitingMyConfirmation = awaitingMe;
+                int badge = open + awaitingMe;
+                SetNavBadge("orders", badge > 0 ? badge.ToString() : null, awaitingMe > 0 ? Theme.Sell : Theme.Gold);
             }
             catch (Exception)
             {

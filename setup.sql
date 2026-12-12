@@ -135,6 +135,16 @@ CREATE TABLE dbo.Trades
     QuoteTotalAmount   DECIMAL(18,4)  NOT NULL,
     PlatformFeeAmount  DECIMAL(18,4)  NOT NULL CONSTRAINT DF_Trades_Fee DEFAULT (0),
     ExecutedAt         DATETIME2(0)   NOT NULL CONSTRAINT DF_Trades_ExecutedAt DEFAULT (GETDATE()),
+    /* Held-trade workflow: funds stay held by EdgeTrade (in escrow) until the seller confirms the
+       payment arrived and an admin approves. Only Completed trades have moved any money. */
+    Status             NVARCHAR(16)   NOT NULL CONSTRAINT DF_Trades_Status DEFAULT (N'Completed')
+                       CONSTRAINT CK_Trades_Status CHECK (Status IN (N'AwaitingSeller', N'AwaitingAdmin', N'Completed', N'Rejected')),
+    OrderEscrowUsed    DECIMAL(18,4)  NOT NULL CONSTRAINT DF_Trades_OrderEscrow DEFAULT (0)
+                       CONSTRAINT CK_Trades_OrderEscrow CHECK (OrderEscrowUsed >= 0),
+    SellerConfirmedAt  DATETIME2(0)   NULL,
+    ReviewedByAdminId  INT            NULL CONSTRAINT FK_Trades_Admin REFERENCES dbo.Users (UserId),
+    ReviewedAt         DATETIME2(0)   NULL,
+    AdminNote          NVARCHAR(200)  NULL,
     CONSTRAINT CK_Trades_NoSelfTrade CHECK (BuyerUserId <> SellerUserId)
 );
 GO
@@ -142,6 +152,7 @@ GO
 CREATE INDEX IX_Trades_Buyer  ON dbo.Trades (BuyerUserId, ExecutedAt);
 CREATE INDEX IX_Trades_Seller ON dbo.Trades (SellerUserId, ExecutedAt);
 CREATE INDEX IX_Trades_Pair   ON dbo.Trades (BaseCurrency, QuoteCurrency, ExecutedAt);
+CREATE INDEX IX_Trades_Status ON dbo.Trades (Status) INCLUDE (BuyerUserId, SellerUserId);
 GO
 
 /* ---------- DepositRequests ---------- */

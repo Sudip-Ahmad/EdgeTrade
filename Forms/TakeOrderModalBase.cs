@@ -125,9 +125,17 @@ namespace EdgeTrade.Forms
                 Ui.SummaryRow(buying ? "Total you pay" : "Net you receive", out _total, buying ? Theme.Sell : Theme.Buy, true),
                 Ui.SummaryRow(buying ? "You receive" : "You deliver", out _receive, buying ? Theme.Buy : Theme.Sell, true));
 
+            TextBlock holdText;
+            RoundedPanel holdNote = Ui.Callout(buying
+                    ? "Your payment is held by EdgeTrade, not sent yet. " + (maker == null ? "The seller" : maker.FullName)
+                      + " confirms the money has arrived, then an admin approves and the " + order.BaseCurrency + " is released to you."
+                    : "Your " + order.BaseCurrency + " is held by EdgeTrade, not sent yet. Confirm in My orders › Trades once the buyer's "
+                      + order.QuoteCurrency + " has arrived; an admin then approves and the payment is released to you.",
+                Theme.Gold, out holdText);
+
             Body.AddRange(adCard,
                 Ui.Field("Quantity (" + order.BaseCurrency + ")", _quantity, _balance),
-                calcBox, ErrorBox);
+                calcBox, holdNote, ErrorBox);
 
             _confirm = AddFooterButton(buying ? "Confirm purchase" : "Confirm sale", buying ? ButtonVariant.Buy : ButtonVariant.Sell,
                 Confirm_Click);

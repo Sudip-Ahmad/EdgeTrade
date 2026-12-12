@@ -307,7 +307,8 @@ namespace EdgeTrade.UserControls
                 {
                     return;
                 }
-                Toast((BuyTab ? "Purchase complete — " : "Sale complete — ") + "trade T-" + modal.TradeId.ToString("00000") + " settled.", ToastKind.Success);
+                Toast("Trade T-" + modal.TradeId.ToString("00000") + " opened — funds are held by EdgeTrade until the seller confirms the payment "
+                      + "and an admin approves. Track it in My orders › Trades.", ToastKind.Success);
                 using (ReceiptModal receipt = ReceiptModal.ForTrade(modal.TradeId, CurrentUser.UserId))
                 {
                     if (receipt != null)

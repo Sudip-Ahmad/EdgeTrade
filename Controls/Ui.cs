@@ -369,6 +369,10 @@ namespace EdgeTrade.Controls
                     return Theme.Sell;
                 case "Pending":
                 case "PartiallyFilled":
+                case "AwaitingSeller":
+                case "AwaitingAdmin":
+                case "Awaiting seller":
+                case "Awaiting admin":
                     return Theme.Gold;
                 default:
                     return Theme.Violet;

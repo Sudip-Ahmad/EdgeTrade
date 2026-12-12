@@ -40,7 +40,7 @@ namespace EdgeTrade.UserControls
             WrapGrid kpis = new WrapGrid();
             kpis.MinTileWidth = Theme.S(240);
             kpis.MaxColumns = 4;
-            string[] captions = { "Settled P2P volume", "Escrow pool (locked)", "Earned platform fees", "Pending deposits",
+            string[] captions = { "Settled P2P volume", "Escrow pool (locked)", "Earned platform fees", "Pending approvals",
                                   "Active traders", "Live ads", "Trades today", "Currencies live" };
             string[] glyphs = { Theme.Glyph.Swap, Theme.Glyph.Lock, Theme.Glyph.Coins, Theme.Glyph.Approve,
                                 Theme.Glyph.People, Theme.Glyph.Orders, Theme.Glyph.Chart, Theme.Glyph.Globe };
@@ -100,12 +100,17 @@ namespace EdgeTrade.UserControls
             }
             DataRow settings = _admin.GetPlatformSettings();
             decimal fee = settings == null ? 0m : DbHelper.GetDecimal(settings, "PlatformFeePct");
-            int pending = DbHelper.GetInt(stats, "PendingDeposits");
+            int deposits = DbHelper.GetInt(stats, "PendingDeposits");
+            int tradesToApprove = DbHelper.GetInt(stats, "TradesAwaitingAdmin");
+            int tradesHeld = tradesToApprove + DbHelper.GetInt(stats, "TradesAwaitingSeller");
+            int pending = deposits + tradesToApprove;
 
             Set(0, "৳ " + Ui.Amount(DbHelper.GetDecimal(stats, "TotalVolumeBdt")), DbHelper.GetInt(stats, "TotalTrades") + " trades settled");
             Set(1, "৳ " + Ui.Amount(DbHelper.GetDecimal(stats, "EscrowValueBdt")), "Backing " + DbHelper.GetInt(stats, "OpenOrders") + " open ads");
             Set(2, "৳ " + Ui.Amount(DbHelper.GetDecimal(stats, "TotalEarnedFeesBdt")), "Current fee " + fee.ToString("0.00", CultureInfo.InvariantCulture) + "%");
-            Set(3, pending + (pending == 1 ? " request" : " requests"), pending > 0 ? "Review approvals →" : "Queue is clear");
+            Set(3, pending + (pending == 1 ? " request" : " requests"),
+                deposits + " deposit" + (deposits == 1 ? "" : "s") + " · " + tradesToApprove + " trade" + (tradesToApprove == 1 ? "" : "s")
+                + " to release" + (tradesHeld > tradesToApprove ? " · " + (tradesHeld - tradesToApprove) + " awaiting seller" : string.Empty));
             _values[3].ForeColor = pending > 0 ? Theme.Sell : Theme.Text;
             Set(4, DbHelper.GetInt(stats, "ActiveTraders") + " / " + traders, DbHelper.GetInt(stats, "SuspendedUsers") + " frozen");
             Set(5, DbHelper.GetInt(stats, "OpenOrders").ToString(CultureInfo.InvariantCulture), "Open or partially filled");

@@ -198,6 +198,7 @@
     <Compile Include="Models\SelfTradeException.cs" />
     <Compile Include="Models\SellOfferOrder.cs" />
     <Compile Include="Models\Trader.cs" />
+    <Compile Include="Models\TradeStatus.cs" />
     <Compile Include="Models\User.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

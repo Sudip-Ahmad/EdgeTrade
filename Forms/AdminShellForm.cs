@@ -68,7 +68,10 @@ namespace EdgeTrade.Forms
             }
             try
             {
-                int pending = Convert.ToInt32(DbHelper.ExecuteScalar("SELECT COUNT(*) FROM dbo.DepositRequests WHERE Status = 'Pending';"));
+                // Deposits to review + held P2P trades the seller has confirmed (ready for release).
+                int pending = Convert.ToInt32(DbHelper.ExecuteScalar(
+                    "SELECT (SELECT COUNT(*) FROM dbo.DepositRequests WHERE Status = 'Pending') " +
+                    "     + (SELECT COUNT(*) FROM dbo.Trades WHERE Status = 'AwaitingAdmin');"));
                 SetNavBadge("approvals", pending > 0 ? pending.ToString() : null, Theme.Sell);
             }
             catch (Exception)
