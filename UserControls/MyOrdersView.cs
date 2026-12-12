@@ -21,8 +21,9 @@ namespace EdgeTrade.UserControls
     {
         private const int TabSell = 0;
         private const int TabBuy = 1;
-        private const int TabWatchers = 2;
-        private const int TabHistory = 3;
+        private const int TabTrades = 2;
+        private const int TabWatchers = 3;
+        private const int TabHistory = 4;
 
         private readonly MarketOrderRepository _orders = new MarketOrderRepository();
         private readonly SegmentedSwitch _tabs;
@@ -32,6 +33,8 @@ namespace EdgeTrade.UserControls
         private readonly RoundedPanel _historyCard;
         private List<MarketOrder> _all = new List<MarketOrder>();
         private DataTable _watchers = new DataTable();
+        private DataTable _trades = new DataTable();
+        private readonly TradeRepository _tradeRepo = new TradeRepository();
 
         public MyOrdersView()
         {
@@ -49,13 +52,13 @@ namespace EdgeTrade.UserControls
                 Ui.Button("Post ad", ButtonVariant.Primary, Theme.Glyph.Add, btnPostAd_Click));
 
             _tabs = new SegmentedSwitch();
-            _tabs.SetItems(new[] { "Sell ads", "Buy ads", "Watchers", "History" },
-                new[] { Theme.Sell, Theme.Buy, Theme.Gold, Theme.Violet });
+            _tabs.SetItems(new[] { "Sell ads", "Buy ads", "Trades", "Watchers", "History" },
+                new[] { Theme.Sell, Theme.Buy, Theme.Lavender, Theme.Gold, Theme.Violet });
             _tabs.Height = Theme.S(42);
             _tabs.SelectedIndexChanged += delegate { Render(); };
             RowPanel tabsRow = new RowPanel();
             tabsRow.Add(_tabs, 0f);
-            _tabs.Width = Theme.S(620);
+            _tabs.Width = Theme.S(780);
             tabsRow.Add(Ui.Flex(), 1f);
             tabsRow.RowHeight = Theme.S(42);
 
@@ -86,6 +89,7 @@ namespace EdgeTrade.UserControls
         {
             _all = _orders.GetOrdersByUser(CurrentUser.UserId, true);
             _watchers = _orders.GetTargetWatchers(CurrentUser.UserId);
+            _trades = _tradeRepo.GetTradesByUser(CurrentUser.UserId);
             Render();
         }
 
@@ -118,6 +122,15 @@ namespace EdgeTrade.UserControls
             }
             _tabs.SetItemText(TabSell, "Sell ads (" + sells + ")");
             _tabs.SetItemText(TabBuy, "Buy ads (" + buys + ")");
+            int openTrades = 0;
+            foreach (DataRow row in _trades.Rows)
+            {
+                if (TradeStatus.IsPending(DbHelper.GetString(row, "Status")))
+                {
+                    openTrades++;
+                }
+            }
+            _tabs.SetItemText(TabTrades, "Trades (" + openTrades + ")");
             _tabs.SetItemText(TabWatchers, "Watchers (" + watching + ")");
             _tabs.SetItemText(TabHistory, "History (" + closed + ")");
 
@@ -147,6 +160,37 @@ namespace EdgeTrade.UserControls
                 _empty.Text = tab == TabSell
                     ? "You have no active sell ads. Post one to sell a currency at your own price."
                     : "You have no active buy ads. Post one to buy a currency at your own price.";
+            }
+            else if (tab == TabTrades)
+            {
+                // Held trades first (they need attention), then the most recent finished ones.
+                List<DataRow> rows = new List<DataRow>();
+                foreach (DataRow row in _trades.Rows)
+                {
+                    if (TradeStatus.IsPending(DbHelper.GetString(row, "Status")))
+                    {
+                        rows.Add(row);
+                    }
+                }
+                int finished = 0;
+                foreach (DataRow row in _trades.Rows)
+                {
+                    if (!TradeStatus.IsPending(DbHelper.GetString(row, "Status")) && finished < 12)
+                    {
+                        rows.Add(row);
+                        finished++;
+                    }
+                }
+                int me = CurrentUser.UserId;
+                foreach (DataRow row in rows)
+                {
+                    TradeCard card = new TradeCard(row, me);
+                    DataRow captured = row;
+                    card.ActionClicked += delegate { OnTradeAction(captured); };
+                    _cards.Controls.Add(card);
+                    shown++;
+                }
+                _empty.Text = "No P2P trades yet. Take an ad in the Marketplace — its funds are held here until the seller confirms and an admin approves.";
             }
             else if (tab == TabWatchers)
             {
@@ -193,6 +237,50 @@ namespace EdgeTrade.UserControls
             _historyCard.Visible = tab == TabHistory;
             Page.PerformLayout();
             ScrollHost.LayoutContent();
+        }
+
+        /// <summary>Seller confirms the buyer's payment arrived; everyone else opens the trade's receipt.</summary>
+        private void OnTradeAction(DataRow row)
+        {
+            int tradeId = DbHelper.GetInt(row, "TradeId");
+            bool iAmSeller = DbHelper.GetInt(row, "SellerUserId") == CurrentUser.UserId;
+            if (iAmSeller && DbHelper.GetString(row, "Status") == TradeStatus.AwaitingSeller)
+            {
+                ConfirmPayment(row, tradeId);
+                return;
+            }
+            using (ReceiptModal receipt = ReceiptModal.ForTrade(tradeId, CurrentUser.UserId))
+            {
+                if (receipt != null)
+                {
+                    receipt.ShowModal(FindForm());
+                }
+            }
+        }
+
+        private void ConfirmPayment(DataRow row, int tradeId)
+        {
+            string payment = Ui.Money(DbHelper.GetDecimal(row, "QuoteTotalAmount"), DbHelper.GetString(row, "QuoteCurrency"));
+            string coins = Ui.Money(DbHelper.GetDecimal(row, "TradedQuantity"), DbHelper.GetString(row, "BaseCurrency"));
+            string buyer = DbHelper.GetString(row, "CounterpartyName");
+            string reference = "T-" + tradeId.ToString("00000", CultureInfo.InvariantCulture);
+            if (!ConfirmModal.Ask(FindForm(), "Confirm payment for " + reference,
+                    "Confirm that " + buyer + " has paid you " + payment + "? Only confirm once the money is really in your account. "
+                    + "An admin then approves the trade and your " + coins + " is released to the buyer.",
+                    "Payment received", ButtonVariant.Buy))
+            {
+                return;
+            }
+            try
+            {
+                _orders.ConfirmPaymentReceived(tradeId, CurrentUser.UserId);
+                Toast("Payment confirmed for " + reference + " — waiting for admin approval to release the funds.", ToastKind.Success);
+                NotifyDataChanged();
+            }
+            catch (Exception ex)
+            {
+                Toast(ex.Message, ToastKind.Error);
+            }
         }
 
         private void CancelOrder(MarketOrder order)
@@ -324,16 +412,21 @@ namespace EdgeTrade.UserControls
 
             protected void DrawAction(Graphics g, string text)
             {
+                DrawAction(g, text, Theme.Sell);
+            }
+
+            protected void DrawAction(Graphics g, string text, Color color)
+            {
                 Font font = Theme.UiSemibold(8.75f);
                 int w = Theme.MeasureText(text, font).Width + Theme.S(26);
                 ActionRect = new Rectangle(Width - Theme.S(18) - w, Height - Theme.S(18) - Theme.S(32), w, Theme.S(32));
-                Theme.FillRounded(g, ActionRect, Theme.S(9f), _hover ? Theme.Sell : Theme.Blend(Theme.Card, Theme.Sell, 0.16));
+                Theme.FillRounded(g, ActionRect, Theme.S(9f), _hover ? color : Theme.Blend(Theme.Card, color, 0.16));
                 if (!_hover)
                 {
                     Theme.DrawRounded(g, new RectangleF(ActionRect.X + 0.5f, ActionRect.Y + 0.5f, ActionRect.Width - 1f, ActionRect.Height - 1f),
-                        Theme.S(9f), Theme.Blend(Theme.Card, Theme.Sell, 0.45), 1f);
+                        Theme.S(9f), Theme.Blend(Theme.Card, color, 0.45), 1f);
                 }
-                Theme.DrawText(g, text, font, ActionRect, _hover ? Theme.OnAccent : Theme.Sell, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+                Theme.DrawText(g, text, font, ActionRect, _hover ? Theme.OnAccent : color, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
             }
         }
 
@@ -382,6 +475,91 @@ namespace EdgeTrade.UserControls
                 Theme.DrawText(g, Ui.Money(_order.EscrowLockedAmount, _order.EscrowCurrency), Theme.MonoSemibold(10f),
                     new Rectangle(pad, Height - Theme.S(18) - Theme.S(18), Theme.S(260), Theme.S(20)), Theme.Gold, TextFormatFlags.Left);
                 DrawAction(g, "Cancel ad & release escrow");
+            }
+        }
+
+        /// <summary>One P2P trade the user is part of: role, amounts, who holds what, and the next step.</summary>
+        private sealed class TradeCard : CardBase
+        {
+            private readonly DataRow _row;
+            private readonly int _viewerId;
+
+            public TradeCard(DataRow row, int viewerId)
+            {
+                _row = row;
+                _viewerId = viewerId;
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                Theme.PrepareGraphics(g);
+
+                string status = DbHelper.GetString(_row, "Status");
+                bool buying = DbHelper.GetInt(_row, "BuyerUserId") == _viewerId;
+                bool held = TradeStatus.IsPending(status);
+                Color accent = buying ? Theme.Buy : Theme.Sell;
+                DrawFrame(g, held ? Theme.Gold : accent);
+
+                int tradeId = DbHelper.GetInt(_row, "TradeId");
+                string baseCcy = DbHelper.GetString(_row, "BaseCurrency");
+                string quoteCcy = DbHelper.GetString(_row, "QuoteCurrency");
+                decimal qty = DbHelper.GetDecimal(_row, "TradedQuantity");
+                decimal total = DbHelper.GetDecimal(_row, "QuoteTotalAmount");
+                decimal fee = DbHelper.GetDecimal(_row, "FeePaid");
+                string counterparty = DbHelper.GetString(_row, "CounterpartyName") ?? DbHelper.GetString(_row, "Counterparty");
+
+                int pad = Theme.S(20);
+                int x = DrawPill(g, pad, pad, buying ? "BUYING" : "SELLING", accent);
+                Theme.DrawText(g, DbHelper.GetString(_row, "Pair"), Theme.UiSemibold(11f), new Rectangle(x + Theme.S(10), pad, Theme.S(110), Theme.S(22)),
+                    Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+                Theme.DrawText(g, "T-" + tradeId.ToString("00000", CultureInfo.InvariantCulture) + " · " + Ui.TimeAgo(DbHelper.GetDateTime(_row, "ExecutedAt")),
+                    Theme.Ui(8.25f), new Rectangle(x + Theme.S(96), pad, Theme.S(150), Theme.S(22)), Theme.Faint, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+
+                Color statusColor = Ui.StatusColor(status);
+                string statusText = TradeStatus.Label(status);
+                Font sf = Theme.UiSemibold(8f);
+                int sw = Theme.MeasureText(statusText, sf).Width + Theme.S(16);
+                Rectangle statusPill = new Rectangle(Width - pad - sw, pad, sw, Theme.S(22));
+                Theme.FillRounded(g, statusPill, statusPill.Height / 2f, Theme.Blend(Theme.Card, statusColor, 0.2));
+                Theme.DrawText(g, statusText, sf, statusPill, statusColor, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+
+                int y = pad + Theme.S(36);
+                Theme.DrawText(g, (buying ? "You pay " : "You receive ") + Ui.Money(buying ? total : total - fee, quoteCcy)
+                                  + "   ·   " + (buying ? "you receive " : "you deliver ") + Ui.Money(qty, baseCcy),
+                    Theme.MonoSemibold(9.25f), new Rectangle(pad, y, Width - pad * 2, Theme.S(20)), Theme.Text, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+                Theme.DrawText(g, (buying ? "Seller: " : "Buyer: ") + counterparty + "   ·   rate " + Ui.Rate(DbHelper.GetDecimal(_row, "AgreedRate")) + " " + quoteCcy,
+                    Theme.Ui(8.5f), new Rectangle(pad, y + Theme.S(22), Width - pad * 2, Theme.S(18)), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+
+                string next;
+                if (status == TradeStatus.AwaitingSeller)
+                {
+                    next = buying ? "Held by EdgeTrade · waiting for the seller to confirm your payment"
+                                  : "Held by EdgeTrade · confirm once the buyer's " + quoteCcy + " has arrived";
+                }
+                else if (status == TradeStatus.AwaitingAdmin)
+                {
+                    next = "Held by EdgeTrade · seller confirmed, waiting for admin approval";
+                }
+                else if (status == TradeStatus.Rejected)
+                {
+                    next = "Rejected by admin · all held funds refunded";
+                }
+                else
+                {
+                    next = "Completed · funds released";
+                }
+                Theme.DrawText(g, next, Theme.Ui(8.5f), new Rectangle(pad, Height - Theme.S(18) - Theme.S(30), Width - pad * 2 - Theme.S(190), Theme.S(28)),
+                    held ? Theme.Gold : Theme.Faint, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
+
+                if (!buying && status == TradeStatus.AwaitingSeller)
+                {
+                    DrawAction(g, "Confirm payment received", Theme.Buy);
+                }
+                else
+                {
+                    DrawAction(g, "Details", Theme.Lavender);
+                }
             }
         }
 

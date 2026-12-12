@@ -21,11 +21,13 @@ namespace EdgeTrade.Data
                 "  (SELECT COUNT(*) FROM dbo.Users WHERE Role = 'Trader' AND Status = 'Active') AS ActiveTraders, " +
                 "  (SELECT COUNT(*) FROM dbo.Users WHERE Status = 'Suspended') AS SuspendedUsers, " +
                 "  (SELECT COUNT(*) FROM dbo.MarketOrders WHERE Status IN ('Open', 'PartiallyFilled')) AS OpenOrders, " +
-                "  (SELECT COUNT(*) FROM dbo.Trades) AS TotalTrades, " +
-                "  (SELECT COUNT(*) FROM dbo.Trades WHERE ExecutedAt >= CAST(GETDATE() AS DATE)) AS TradesToday, " +
+                "  (SELECT COUNT(*) FROM dbo.Trades WHERE Status = 'Completed') AS TotalTrades, " +
+                "  (SELECT COUNT(*) FROM dbo.Trades WHERE Status = 'Completed' AND ExecutedAt >= CAST(GETDATE() AS DATE)) AS TradesToday, " +
+                "  (SELECT COUNT(*) FROM dbo.Trades WHERE Status = 'AwaitingAdmin') AS TradesAwaitingAdmin, " +
+                "  (SELECT COUNT(*) FROM dbo.Trades WHERE Status = 'AwaitingSeller') AS TradesAwaitingSeller, " +
                 "  (SELECT COUNT(*) FROM dbo.DepositRequests WHERE Status = 'Pending') AS PendingDeposits, " +
                 "  (SELECT CAST(ISNULL(SUM(t.QuoteTotalAmount * c.LastApiRateToBdt), 0) AS DECIMAL(18,4)) " +
-                "     FROM dbo.Trades t INNER JOIN dbo.Currencies c ON c.CurrencyCode = t.QuoteCurrency) AS TotalVolumeBdt, " +
+                "     FROM dbo.Trades t INNER JOIN dbo.Currencies c ON c.CurrencyCode = t.QuoteCurrency WHERE t.Status = 'Completed') AS TotalVolumeBdt, " +
                 "  (SELECT CAST(ISNULL(SUM(w.EscrowLockedBalance * c.LastApiRateToBdt), 0) AS DECIMAL(18,4)) " +
                 "     FROM dbo.Wallets w INNER JOIN dbo.Currencies c ON c.CurrencyCode = w.CurrencyCode) AS EscrowValueBdt, " +
                 "  (SELECT TotalEarnedFeesBdt FROM dbo.PlatformSettings WHERE SettingId = 1) AS TotalEarnedFeesBdt;");
@@ -38,6 +40,7 @@ namespace EdgeTrade.Data
                 "SELECT TOP (@Top) t.BaseCurrency + '/' + t.QuoteCurrency AS Pair, COUNT(*) AS Trades, " +
                 "       CAST(SUM(t.QuoteTotalAmount * q.LastApiRateToBdt) AS DECIMAL(18,2)) AS VolumeBdt, MAX(t.ExecutedAt) AS LastTrade " +
                 "FROM dbo.Trades t INNER JOIN dbo.Currencies q ON q.CurrencyCode = t.QuoteCurrency " +
+                "WHERE t.Status = 'Completed' " +
                 "GROUP BY t.BaseCurrency, t.QuoteCurrency ORDER BY VolumeBdt DESC;",
                 DbHelper.Param("@Top", Math.Max(1, top)));
         }
@@ -128,6 +131,49 @@ namespace EdgeTrade.Data
                 DbHelper.Param("@AdminId", adminUserId),
                 DbHelper.Param("@Note", string.IsNullOrWhiteSpace(adminNote) ? null : adminNote.Trim()),
                 DbHelper.Param("@RequestId", requestId));
+        }
+
+        // ---------------------------------------------------------------
+        // P2P trade approvals (held trades)
+        // ---------------------------------------------------------------
+
+        /// <summary>
+        /// Held trades for the approvals queue, oldest first. With <paramref name="pendingOnly"/> only trades whose
+        /// funds are still held (AwaitingSeller, AwaitingAdmin); otherwise every trade that went through review.
+        /// </summary>
+        public DataTable GetTradeApprovals(bool pendingOnly)
+        {
+            return DbHelper.ExecuteDataTable(
+                "SELECT t.TradeId, t.OrderId, t.BaseCurrency, t.QuoteCurrency, t.BaseCurrency + '/' + t.QuoteCurrency AS Pair, " +
+                "       t.TradedQuantity, t.AgreedRate, t.QuoteTotalAmount, t.PlatformFeeAmount, t.Status, t.ExecutedAt, " +
+                "       t.SellerConfirmedAt, t.ReviewedAt, t.AdminNote, a.Username AS ReviewedBy, " +
+                "       b.Username AS BuyerUsername, b.FullName AS BuyerFullName, s.Username AS SellerUsername, s.FullName AS SellerFullName " +
+                "FROM dbo.Trades t " +
+                "INNER JOIN dbo.Users b ON b.UserId = t.BuyerUserId " +
+                "INNER JOIN dbo.Users s ON s.UserId = t.SellerUserId " +
+                "LEFT JOIN dbo.Users a ON a.UserId = t.ReviewedByAdminId " +
+                "WHERE (@PendingOnly = 1 AND t.Status IN ('AwaitingSeller', 'AwaitingAdmin')) " +
+                "   OR (@PendingOnly = 0 AND (t.Status IN ('AwaitingSeller', 'AwaitingAdmin') OR t.ReviewedAt IS NOT NULL)) " +
+                "ORDER BY CASE t.Status WHEN 'AwaitingAdmin' THEN 0 WHEN 'AwaitingSeller' THEN 1 ELSE 2 END, t.ExecutedAt ASC;",
+                DbHelper.Param("@PendingOnly", pendingOnly));
+        }
+
+        /// <summary>Releases a seller-confirmed trade's held funds (see MarketOrderRepository.ApproveTradeCore).</summary>
+        public void ApproveTrade(int tradeId, int adminUserId, string adminNote)
+        {
+            DbHelper.RunInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
+            {
+                MarketOrderRepository.ApproveTradeCore(conn, tx, tradeId, adminUserId, adminNote);
+            });
+        }
+
+        /// <summary>Rejects a held trade and refunds both sides (see MarketOrderRepository.RejectTradeCore).</summary>
+        public void RejectTrade(int tradeId, int adminUserId, string adminNote)
+        {
+            DbHelper.RunInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
+            {
+                MarketOrderRepository.RejectTradeCore(conn, tx, tradeId, adminUserId, adminNote);
+            });
         }
 
         // ---------------------------------------------------------------
@@ -296,7 +342,8 @@ namespace EdgeTrade.Data
                 "SELECT u.UserId, u.FullName, u.Username, u.Email, u.Phone, u.Role, u.Status, u.BaseCurrency, u.CreatedAt, " +
                 "       (SELECT COUNT(*) FROM dbo.MarketOrders o WHERE o.CreatorUserId = u.UserId " +
                 "          AND o.Status IN ('Open', 'PartiallyFilled')) AS OpenOrders, " +
-                "       (SELECT COUNT(*) FROM dbo.Trades t WHERE t.BuyerUserId = u.UserId OR t.SellerUserId = u.UserId) AS TradeCount, " +
+                "       (SELECT COUNT(*) FROM dbo.Trades t WHERE (t.BuyerUserId = u.UserId OR t.SellerUserId = u.UserId) " +
+                "          AND t.Status = 'Completed') AS TradeCount, " +
                 "       (SELECT CAST(ISNULL(SUM((w.AvailableBalance + w.EscrowLockedBalance) * c.LastApiRateToBdt), 0) AS DECIMAL(18,2)) " +
                 "          FROM dbo.Wallets w INNER JOIN dbo.Currencies c ON c.CurrencyCode = w.CurrencyCode " +
                 "          WHERE w.UserId = u.UserId) AS PortfolioBdt " +

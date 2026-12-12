@@ -8,7 +8,8 @@
 >
 > **Contents:** Section 1 big picture · Section 2 build guide · Section 3 built-in .NET reference · Section 4 viva cheat
 > sheet · **Section 5 button-by-button backend trace**: every click, the methods it calls, the exact SQL it sends, the
-> tables it changes, and every error message it can show.
+> tables it changes, and every error message it can show · **Section 6 held-trade workflow**: why a P2P trade is held by
+> EdgeTrade until the seller confirms the payment and an admin approves the release.
 
 ---
 
@@ -52,8 +53,12 @@ EdgeTrade is a **peer-to-peer (P2P) currency exchange**. There is no bank in the
   `https://open.er-api.com/v6/latest/USD` and stores them in the database.
 * **±5% price band.** An ad's price must stay within ±5% of that live rate, otherwise it is rejected with a
   `PriceBandViolationException`. This stops scams and typos such as "1 USD = 1250 BDT".
-* **0.50% platform fee.** On every trade the seller pays a 0.50% fee. The fee is added to
-  `PlatformSettings.TotalEarnedFeesBdt`.
+* **Held trades (seller confirmation + admin approval).** Taking an ad does **not** move money straight away. The
+  buyer's payment and the seller's currency are both **held by EdgeTrade** (in escrow). The seller must confirm the
+  payment has arrived, and then **only an admin** can approve the release. An admin can also reject the trade, which
+  refunds everyone. Full details are in Section 6.
+* **0.50% platform fee.** On every trade the seller pays a 0.50% fee. It is calculated when the trade opens and
+  collected into `PlatformSettings.TotalEarnedFeesBdt` when the admin approves the release.
 * **Per-user pricing currency (`BaseCurrency`).** Each user chooses the currency the marketplace is *priced in*:
   * `rafiq` sees prices in **BDT** ("1 USD = 125.01 BDT");
   * `nusrat` (base EUR) sees the same market in **EUR** ("1 USD = 0.92 EUR").
@@ -129,9 +134,11 @@ The same thing as an arrow block, if Mermaid does not render:
 
 ## 1.3 One button click, end to end
 
-Here is what happens when trader `rafiq` clicks **Buy USD** on Mehedi's ad and then **Confirm purchase**.
+Here is what happens when trader `rafiq` clicks **Buy USD** on Mehedi's ad and then **Confirm purchase**. A trade now
+takes **three clicks by three different people** before any money moves.
 
 ```
+STEP 1 — rafiq (buyer) opens the trade
 1. MarketplaceView.Grid_ButtonClick        (UserControls/MarketplaceView.cs)
       └─ opens BuyFromSellerModal (inherits TakeOrderModalBase)
 2. "Confirm purchase" button → Confirm_Click → ConfirmTrade() → Execute()   (Forms/TakeOrderModalBase.cs)
@@ -143,19 +150,29 @@ Here is what happens when trader `rafiq` clicks **Buy USD** on Mehedi's ad and t
            b. self-trade check      → throws SelfTradeException            (Models)
            c. order.ValidateFillQuantity(qty)  (Models: MarketOrder method)
            d. ValidatePriceBand    → throws PriceBandViolationException     (Models)
-           e. WalletRepository.DebitAvailable (buyer pays BDT)
+           e. WalletRepository.LockEscrow (buyer's BDT payment: Available → Escrow, HELD by EdgeTrade)
                                    → throws InsufficientAvailableFundsException (Models)
-           f. WalletRepository.ConsumeEscrow  (seller's locked USD leaves escrow)
-           g. CreditAvailable ×2  (buyer +USD, seller +BDT minus fee)
-           h. UPDATE MarketOrders (remaining qty, status), INSERT Trades,
-              UPDATE PlatformSettings.TotalEarnedFeesBdt, INSERT AuditLogs
-           i. Commit  — or Rollback on ANY exception
-4. Back in the dialog: DialogResult = OK → MarketplaceView shows a toast and a ReceiptModal
-5. NotifyDataChanged() → ShellFormBase.RefreshAllViews() → every page reloads its data
+           f. Mehedi's USD stays in escrow, now reserved for this trade (order quantity −100)
+           g. UPDATE MarketOrders, INSERT Trades (Status = 'AwaitingSeller'), INSERT AuditLogs
+           h. Commit  — or Rollback on ANY exception
+4. Toast "Trade T-00008 opened — funds are held by EdgeTrade…" and a ReceiptModal marked "P2P TRADE ON HOLD"
+
+STEP 2 — mehedi (seller) confirms the payment arrived
+5. My orders › Trades › "Confirm payment received" → MarketOrderRepository.ConfirmPaymentReceived
+      └─ transaction: lock the trade row, check he is the seller, Status 'AwaitingSeller' → 'AwaitingAdmin'
+
+STEP 3 — admin approves the release
+6. Approvals › "P2P trades held by EdgeTrade" › Approve → AdminRepository.ApproveTrade
+      └─ transaction (MarketOrderRepository.ApproveTradeCore):
+           ConsumeEscrow ×2 (rafiq's held BDT, mehedi's held USD) → CreditAvailable ×2
+           (rafiq +100 USD, mehedi +BDT minus fee) → fee into TotalEarnedFeesBdt
+           → Status 'Completed' → audit line
+7. NotifyDataChanged() → ShellFormBase.RefreshAllViews() → every page reloads its data
 ```
 
-If step 3e fails (not enough BDT), **nothing** in steps a–h is saved, because the whole transaction rolls back. The
-dialog's `catch (InsufficientAvailableFundsException ex)` shows the message in a red box.
+If step 3e fails (not enough BDT), **nothing** in steps a–g is saved, because the whole transaction rolls back. The
+dialog's `catch (InsufficientAvailableFundsException ex)` shows the message in a red box. If the admin **rejects** the
+trade instead of approving it, every held amount goes back to its owner (Section 6).
 
 ---
 
@@ -196,7 +213,7 @@ before a demo.
 | `Users` | one account | `Username` and `Email` are `UNIQUE`, so there are no duplicate logins. `PasswordHash NVARCHAR(64)` is a SHA-256 hex string; the password itself is **never** stored. `Role CHECK IN ('Admin','Trader')` and `Status CHECK IN ('Active','Pending','Suspended')` mean only legal values can be stored. `BaseCurrency CHAR(3) DEFAULT 'BDT'` is a **foreign key** to `Currencies`, so a user cannot price in a currency that does not exist. |
 | `Wallets` | one user's balance in one currency | `AvailableBalance` (spendable) and `EscrowLockedBalance` (locked by open ads), both `DECIMAL(18,4)` with `CHECK (>= 0)`, so a bug can never make a balance negative. `UNIQUE (UserId, CurrencyCode)` gives one wallet per currency per user. |
 | `MarketOrders` | one ad | `OrderSide CHECK IN ('SellOffer','BuyBid')`. `BaseCurrency` is what is bought or sold; `QuoteCurrency` is what it is priced in. `TotalQuantity`, `RemainingQuantity`, `MinOrderLimit`, `MaxOrderLimit`, `OfferedRate DECIMAL(18,6)`, `EscrowLockedAmount`, and `Status` (Open / PartiallyFilled / Filled / Cancelled). Table-level CHECKs: `BaseCurrency <> QuoteCurrency`, `0 <= Remaining <= Total`, `Max >= Min`. Index `IX_MarketOrders_Book (QuoteCurrency, OrderSide, Status)` makes the order-book query fast. |
-| `Trades` | one executed trade (a fill) | `OrderId` FK, `BuyerUserId`, `SellerUserId`, `TradedQuantity`, `AgreedRate`, `QuoteTotalAmount`, `PlatformFeeAmount`. **`CHECK (BuyerUserId <> SellerUserId)`**: the self-trade rule is enforced by the database too, as a second line of defence. |
+| `Trades` | one trade (a fill), from opening to release | `OrderId` FK, `BuyerUserId`, `SellerUserId`, `TradedQuantity`, `AgreedRate`, `QuoteTotalAmount`, `PlatformFeeAmount`. **`Status CHECK IN ('AwaitingSeller','AwaitingAdmin','Completed','Rejected')`**: the held-trade workflow (seeded history defaults to `Completed`). `OrderEscrowUsed` records how much of the ad's escrow the trade reserved, so a rejection can put it back exactly. `SellerConfirmedAt`, `ReviewedByAdminId` (FK to Users), `ReviewedAt` and `AdminNote` record who did what and when. **`CHECK (BuyerUserId <> SellerUserId)`**: the self-trade rule is enforced by the database too, as a second line of defence. |
 | `DepositRequests` | one "please credit my wallet" request | `Amount CHECK (> 0)`, `PaymentMethod`, `ReferenceNo`, `Status` (Pending / Approved / Rejected), `ReviewedByAdminId` (FK to Users, nullable until reviewed), `AdminNote`, `ReviewedAt`. |
 | `TargetWatchers` | one price alert | `Direction CHECK IN ('BuyBelow','SellAbove')`, `TargetRate`, `Amount`, `Status` (Watching / Triggered / Cancelled). |
 | `PlatformSettings` | the **single** settings row | `CHECK (SettingId = 1)` guarantees there is only one row. `MaxPriceBandPct DECIMAL(5,2)` (default 5.00, allowed 0–50), `PlatformFeePct` (0.50, allowed 0–10), `DailyLimitBdt`, `TotalEarnedFeesBdt` (the treasury). |
@@ -625,22 +642,38 @@ call repository methods.
 
 `CancelOrderInternal` is the same without the owner check; the admin's force-cancel uses it.
 
-**`ExecuteTrade(orderId, takerId, qty)`: the atomic settlement.** Full walk-through in 1.3. Worked numbers:
+**The held-trade workflow** (full explanation in Section 6). Three methods, each one atomic transaction:
+
+| Method | Who | What it does |
+|---|---|---|
+| `ExecuteTrade(orderId, takerId, qty)` | the taker (Buy/Sell button) | Checks self-trade, limits and the price band, then **holds** both sides' funds in escrow and inserts the trade with `Status = 'AwaitingSeller'`. No money changes hands. |
+| `ConfirmPaymentReceived(tradeId, sellerId)` | the seller | Only the trade's seller, only while `AwaitingSeller`. Sets `AwaitingAdmin` and `SellerConfirmedAt`. Still no money moves. |
+| `ApproveTradeCore(...)` (via `AdminRepository.ApproveTrade`) | admin | Only while `AwaitingAdmin`. Consumes both held amounts, pays each side, collects the fee, sets `Completed`. |
+| `RejectTradeCore(...)` (via `AdminRepository.RejectTrade`) | admin | While `AwaitingSeller` or `AwaitingAdmin`. Refunds the taker; puts the maker's part back on the ad (or back to Available if the ad was cancelled meanwhile); sets `Rejected`. |
+
+Worked numbers (Mehedi's sell ad USD/BDT @ 125.01, rafiq takes 100 USD):
 
 ```
-Mehedi's sell ad: USD/BDT @ 125.01, rafiq takes 100 USD
-quoteTotal     = 100 × 125.01            = 12,501.0000 BDT   (rafiq pays this from Available BDT)
-fee (0.50%)    = 12,501 × 0.5 / 100      =     62.5050 BDT   (seller pays)
-sellerProceeds = 12,501 − 62.505         = 12,438.4950 BDT   → Mehedi's Available BDT
-escrowConsumed = 100 USD                 → leaves Mehedi's EscrowLocked USD
-rafiq          → +100 USD Available
+OPEN (rafiq clicks Confirm purchase)
+quoteTotal     = 100 × 125.01            = 12,501.0000 BDT   rafiq: Available −12,501 → Escrow +12,501 (HELD)
+fee (0.50%)    = 12,501 × 0.5 / 100      =     62.5050 BDT   stored on the trade, not collected yet
+mehedi's USD                             = 100 USD           stays in his Escrow, reserved for this trade
+order                                    → RemainingQuantity −100; Status = PartiallyFilled (or Filled at 0)
+trade                                    → Status = AwaitingSeller, OrderEscrowUsed = 100
+
+CONFIRM (mehedi clicks Confirm payment received)   → Status = AwaitingAdmin
+
+APPROVE (admin clicks Approve)
+rafiq          → Escrow BDT −12,501 (consumed), Available USD +100
+mehedi         → Escrow USD −100 (consumed),   Available BDT +12,438.4950 (12,501 − 62.505)
 fee in BDT     → added to PlatformSettings.TotalEarnedFeesBdt
-order          → RemainingQuantity −100; Status = PartiallyFilled (or Filled at 0)
+trade          → Status = Completed
 ```
 
-* **Buy-ad trades work in reverse.** The taker delivers the base currency, and the maker's escrowed quote currency
-  pays them. If rounding across several partial fills leaves the escrow short by a fraction, the buyer tops up from
-  Available. When an order is fully filled, any surplus escrow is released back to its creator.
+* **Buy-ad trades work in reverse.** The taker (seller) holds the base currency in escrow; the maker's (buyer's)
+  already-escrowed quote currency is reserved for the trade. If rounding across several partial fills leaves the
+  escrow short by a fraction, the buyer holds the difference too. When an order is fully reserved, any surplus escrow
+  is released back to its creator.
 
 **Other methods.**
 
@@ -660,9 +693,15 @@ order          → RemainingQuantity −100; Status = PartiallyFilled (or Filled
 
 ### 5.5 `AdminRepository`
 
-* **Dashboard.** `GetDashboardStats()` is one SQL statement with 10 sub-queries: traders, frozen users, open orders,
-  trades today, pending deposits, total volume in BDT, escrow value in BDT, and earned fees. `GetTopCorridors(top)`
-  returns the busiest pairs.
+* **Dashboard.** `GetDashboardStats()` is one SQL statement with 12 sub-queries: traders, frozen users, open orders,
+  completed trades, trades today, held trades awaiting admin, held trades awaiting the seller, pending deposits, total
+  volume in BDT, escrow value in BDT, and earned fees. Volume, trade counts and corridors count **only `Completed`
+  trades**, because held or rejected trades have not moved any money. `GetTopCorridors(top)` returns the busiest pairs.
+* **Held-trade approval.**
+  * `GetTradeApprovals(pendingOnly)` lists held trades (AwaitingAdmin first, then AwaitingSeller), or with
+    `pendingOnly = false` also every trade an admin has reviewed.
+  * `ApproveTrade(tradeId, adminId, note)` and `RejectTrade(...)` each run one transaction around
+    `MarketOrderRepository.ApproveTradeCore` / `RejectTradeCore` (see Section 6).
 * **Deposit approval.** `ApproveDepositRequest(requestId, adminId, note)` runs one transaction:
   1. `LoadPendingRequest` locks the row with `WITH (UPDLOCK, ROWLOCK)` and throws if it is not Pending. This
      prevents approving the same request twice.
@@ -901,12 +940,15 @@ giving them the coins. With `DbHelper.ExecuteInTransaction`, it is **all or noth
     Price, Available, Limits per trade and vs. live API rows;
   * **Quantity** with **Max** and "Balance 285,000.00 BDT";
   * a calculation box: Subtotal, **Fee (seller pays)** in gold, **Total you pay** / **Net you receive**, and **You
-    receive** / **You deliver**.
+    receive** / **You deliver**;
+  * a gold callout explaining the hold: "Your payment is held by EdgeTrade, not sent yet. Mehedi Hasan confirms the
+    money has arrived, then an admin approves and the USD is released to you."
 * **Events:**
   * typing a quantity → `Recalculate()` (red border if outside the limits or above your balance);
   * **Max** → `FillMax()` (the smaller of the ad's max and what you can afford);
   * **Confirm purchase / Confirm sale** → `Confirm_Click` → `ConfirmTrade()` → `Execute()`, which runs
-    `await Task.Run(() => _orders.ExecuteTrade(...))`. On success it sets `TradeId` and `OK`. It catches
+    `await Task.Run(() => _orders.ExecuteTrade(...))`. That **opens a held trade**; no money moves yet. On success it
+    sets `TradeId` and `OK`. It catches
     `SelfTradeException`, `InsufficientAvailableFundsException` ("… Deposit funds from the Wallets page first.") and
     `PriceBandViolationException` ("This ad is no longer within the live price band…").
   * **Cancel**.
@@ -1012,7 +1054,7 @@ giving them the coins. With `DbHelper.ExecuteInTransaction`, it is **all or noth
   | **Refresh** | `btnRefresh_Click` → `Reload()` |
   | **My ads** | `btnMyAds_Click` → `Shell.Navigate("orders")` |
   | **+ Post ad** | `btnPostAd_Click` → `PostAd()` opens `PostAdModal` (preset to Sell when you are on the Sell tab, and to the selected currency); success toast "Ad #48 is live and its funds are locked in escrow." |
-  | **Buy USD / Sell USD** in a row | `Grid_ButtonClick` (command `"trade"`) opens `BuyFromSellerModal` or `SellToBuyerModal`; on success: toast "Purchase complete — trade T-00008 settled.", then a `ReceiptModal`, then `NotifyDataChanged()` |
+  | **Buy USD / Sell USD** in a row | `Grid_ButtonClick` (command `"trade"`) opens `BuyFromSellerModal` or `SellToBuyerModal`; on success: toast "Trade T-00008 opened — funds are held by EdgeTrade until the seller confirms the payment and an admin approves. Track it in My orders › Trades.", then a `ReceiptModal` marked "P2P TRADE ON HOLD", then `NotifyDataChanged()` |
   | **Cancel** on your own row | `CancelOwn(order)`: `ConfirmModal`, then `_orders.CancelOrder`, then toast "… released" |
   | live rate update | `OnRatesUpdated()` → `RenderBook()`; the vs. API % and band update live |
 
@@ -1038,10 +1080,16 @@ giving them the coins. With `DbHelper.ExecuteInTransaction`, it is **all or noth
 
 * **Layout:**
   * header with **Target watcher** (gold) and **+ Post ad**;
-  * a 4-tab `SegmentedSwitch`: "Sell ads (3)", "Buy ads (4)", "Watchers (1)", "History (1)";
+  * a 5-tab `SegmentedSwitch`: "Sell ads (3)", "Buy ads (4)", **"Trades (n)"** (n = your held trades), "Watchers (1)",
+    "History (1)";
   * cards in a `WrapGrid`:
     * **OrderCard:** a SELL AD / BUY AD pill, pair, "#38 · 23h ago", gold price, "Filled 0.00 of 300.00 EUR" with a
       progress bar, "Escrow locked 300.00 EUR", and a coral **Cancel ad & release escrow** action;
+    * **TradeCard** (Trades tab): a BUYING / SELLING pill, pair, "T-00008 · 2m ago", a status pill (Awaiting seller /
+      Awaiting admin gold, Completed mint, Rejected coral), "You pay … · you receive …", the counterparty, a line saying
+      who holds the money and what happens next, and an action: **Confirm payment received** (mint) when *you are the
+      seller* and it is *awaiting you*, otherwise **Details** (opens the receipt). Held trades are listed first, then
+      the 12 most recent finished ones;
     * **WatcherCard:** a BUY BELOW / SELL ABOVE pill, status, Target vs. Live now, "% from live · quantity", and
       **Remove**;
   * a **Closed ads** grid on the History tab.
@@ -1050,6 +1098,10 @@ giving them the coins. With `DbHelper.ExecuteInTransaction`, it is **all or noth
   * **Cancel ad & release escrow** → `ActionClicked` → `CancelOrder()`: confirm, then `_orders.CancelOrder`, then a
     toast;
   * **Remove** → `RemoveWatcher()` → `CancelTargetWatcher`;
+  * **Confirm payment received** → `ActionClicked` → `OnTradeAction()` → `ConfirmPayment()`: a `ConfirmModal` ("Confirm
+    that Rafiqul Islam has paid you 12,501.00 BDT? Only confirm once the money is really in your account…"), then
+    `_orders.ConfirmPaymentReceived(tradeId, userId)`, a toast, and `NotifyDataChanged()`;
+  * **Details** → `ReceiptModal.ForTrade(...)`;
   * **Target watcher** → `NewWatcher()` (`TargetOrderModal`, then switches to the Watchers tab);
   * **+ Post ad** → `PostAd()` (then switches to the matching tab).
 * `CardBase` is an **`abstract` nested class** shared by `OrderCard` and `WatcherCard`: inheritance again, inside a
@@ -1117,7 +1169,7 @@ giving them the coins. With `DbHelper.ExecuteInTransaction`, it is **all or noth
     | Settled P2P volume | ৳ total + "7 trades settled" |
     | Escrow pool (locked) | ৳ + "Backing 43 open ads" |
     | Earned platform fees | ৳ + "Current fee 0.50%" |
-    | Pending deposits | "2 requests", coral; **clicking it opens Approvals** |
+    | Pending approvals | "3 requests" = pending deposits + held trades the seller has confirmed, with "2 deposits · 1 trade to release · 1 awaiting seller"; **clicking it opens Approvals** |
     | Active traders | "8 / 8" + "0 frozen" |
     | Live ads | count |
     | Trades today | count |
@@ -1128,15 +1180,25 @@ giving them the coins. With `DbHelper.ExecuteInTransaction`, it is **all or noth
     ERROR coral, INFO violet).
 * **Events:**
   * **Refresh** → `btnRefresh_Click` → `Reload()`;
-  * the Pending deposits KPI → `kpi.Click += go` → `Shell.Navigate("approvals")`.
+  * the Pending approvals KPI → `kpi.Click += go` → `Shell.Navigate("approvals")`.
 
-**`ApprovalsView`** (Deposit approvals):
+**`ApprovalsView`** (Approvals: held P2P trades + deposits):
 
-* **Layout:** header with a **Pending | All requests** switch, and a grid: Request `D-00001`, Trader (avatar + name +
-  @username), Amount (gold) + "requested 5h ago", Channel / reference, Status badge, and Decision (**Approve** mint +
-  **Reject** coral, or "by @admin · note" once reviewed).
+* **Layout:** header with a **Pending | All requests** switch, then two grids:
+  * **P2P trades held by EdgeTrade:** Trade `T-00008`, Buyer and Seller (avatar + name + @username), Quantity / payment
+    (gold, with "seller confirmed 2m ago" or "opened 5m ago"), Status badge, and Decision:
+    * *Awaiting admin* (seller confirmed) → **Approve** (mint) + **Reject** (coral);
+    * *Awaiting seller* → **Reject** only, because approval needs the seller's confirmation first;
+    * reviewed trades (All requests) → "by @admin".
+  * **Deposit requests:** Request `D-00001`, Trader (avatar + name + @username), Amount (gold) + "requested 5h ago",
+    Channel / reference, Status badge, and Decision (**Approve** mint + **Reject** coral, or "by @admin · note" once
+    reviewed).
 * **Events:**
-  * the switch → `Reload()`;
+  * the switch → `Reload()` (both grids);
+  * trade **Approve** → `Trades_ButtonClick` (command `"approve"`): `ConfirmModal` "Mehedi Hasan confirmed receiving the
+    payment. Release 100.00 USD to Rafiqul Islam and 12,438.50 BDT to Mehedi Hasan (platform fee 62.51 BDT)?", then
+    `_admin.ApproveTrade(...)`, a toast, and `NotifyDataChanged()`;
+  * trade **Reject** → confirm "…every held amount goes back to its owner…" → `_admin.RejectTrade(...)`;
   * **Approve** → `Grid_ButtonClick` (command `"approve"`): `ConfirmModal` "Credit 50,000.00 BDT to Rafiqul Islam's
     Available balance?", then `_admin.ApproveDepositRequest(...)` (transaction: mark reviewed + credit + audit), a
     toast, and `NotifyDataChanged()`, which also lowers the nav badge;
@@ -2022,6 +2084,7 @@ you call `DestroyIcon`. Loading a real `.ico` avoids that entirely.
 | `Models/Trader.cs`, `Models/Admin.cs` | `: base(...)` constructor chaining, `override` property and method, returns `Form` (`System.Windows.Forms`) |
 | `Models/MarketOrder.cs` | `abstract` members, `readonly`, `const`, `Math.Min`, `Math.Round`, static factory, `ArgumentOutOfRangeException`, `InvalidOperationException` |
 | `Models/SellOfferOrder.cs`, `Models/BuyBidOrder.cs` | `: base(...)`, `override` abstract members |
+| `Models/TradeStatus.cs` | `static class` of `const string` statuses, `switch` on a string in `Label`, a `static bool IsPending` helper |
 | `Models/CurrencyWallet.cs` | `readonly`, `private set`, guard methods, `DateTime.Now`, custom exception throw |
 | `Models/InsufficientAvailableFundsException.cs`, `Models/SelfTradeException.cs` | `: Exception`, `: base(message)`, `decimal.ToString(format)`, computed property |
 | `Models/PriceBandViolationException.cs` | `: base(...)` and `: this(...)` constructor chaining, `public static` helpers, `CultureInfo.InvariantCulture`, `Math.Round` |
@@ -2095,7 +2158,7 @@ you call `DestroyIcon`. Loading a real `.ico` avoids that entirely.
 4. Keep `Models/User.cs`, `Data/MarketOrderRepository.cs` (`ExecuteTrade`) and `Data/DbHelper.cs`
    (`ExecuteInTransaction`) open in tabs, so you can point at code instantly.
 
-## 4.1 Four-minute live demo script
+## 4.1 Five-minute live demo script
 
 | Time | Click / action | What to say / point out |
 |---|---|---|
@@ -2104,15 +2167,15 @@ you call `DestroyIcon`. Loading a real `.ico` avoids that entirely.
 | **0:40** | **TraderShellForm** opens on the Marketplace. | "Login called `user.CreateDashboard()`. `Trader` overrides it to open this window, and `Admin` overrides it to open the admin console: **polymorphism**. Top: the live ticker priced in my currency; left: my portfolio; bottom: the database status." |
 | **0:55** | Sidebar → **Settings** → "Price everything in" → choose **USD** → **Use this currency**. | "`BaseCurrency` lives in `Users.BaseCurrency` and is changed only through `User.UpdatePreferences`, a `private set` property: encapsulation." Watch the ticker and portfolio switch to USD. Then switch back to **BDT**. |
 | **1:20** | **Marketplace**, **Buy** tab, chip **USD**. Point at the row "Mehedi Hasan 125.01 BDT +0.15%". | "The order book is filtered by `QuoteCurrency = my BaseCurrency`, cheapest first. The '+0.15%' is the deviation from the live API benchmark; the band line shows the allowed ±5%: 118.58 – 131.06." |
-| **1:35** | Click **Buy USD** on Mehedi's row, type **100**, look at the calculation, then **Confirm purchase**. | "`BuyFromSellerModal` inherits `TakeOrderModalBase`. Confirm runs `MarketOrderRepository.ExecuteTrade` in **one `SqlTransaction`**: self-trade check, price-band re-check, debit my BDT, consume Mehedi's escrowed USD, credit both, take the 0.50% fee into `TotalEarnedFeesBdt`, insert the trade, commit. Any exception rolls back everything." |
-| **2:00** | The **ReceiptModal** appears. Point at the fee line, then **Done**. | "Fee 62.51 BDT is paid by the seller. The receipt is built by a static factory, `ReceiptModal.ForTrade`." |
-| **2:10** | *(Optional, 10 s)* **Post ad** → "I want to sell" → price **200**, quantity **10** → **Post sell ad**. | The red error "Rate 200 BDT is +60.23% away from the live API benchmark… Allowed range (±5.00%): 118.582 – 131.0643 BDT" appears (exact numbers follow the live rate). "That is my custom `PriceBandViolationException`, caught by type in the dialog." **Cancel**. |
-| **2:20** | **Wallets** → **Deposit** → Amount **20000**, channel bKash, reference `BKS-DEMO1` → **Submit request**. | "The deposit is *Pending*. The balance is not credited until an admin approves it; it appears in the history grid below." |
-| **2:40** | **Sign out**. Log in as `admin` / `1234`. | "Same login, a different subclass, a different dashboard. The Approvals badge shows 3 pending." |
-| **2:55** | **Approvals** → **Approve** on rafiq's new request → confirm. | "`ApproveDepositRequest` locks the request row with `UPDLOCK`, marks it reviewed, credits the wallet and writes the audit log, all in one transaction, so it cannot be approved twice." |
-| **3:15** | **Dashboard**: point at **Earned platform fees** and the **Live system audit feed**. | "The fee from the trade two minutes ago is here, and every action we did is in the audit feed." *(Optional: Market config slider, or Moderation → Freeze.)* |
-| **3:30** | Sign out → log in as `rafiq` → **Analytics**. | "The chart is 30 days of `CurrencyRateHistory` plus today's live rate, priced in my currency. The cross-rate matrix uses one formula: TargetRateToBdt ÷ BaseRateToBdt." Use the converter: 100 USD → BDT. |
-| **3:50** | **Ledger** → **Receipt** on the deposit row. | "Trades, deposits and withdrawals are merged with `UNION ALL`. That is the complete flow." **Done.** |
+| **1:35** | Click **Buy USD** on Mehedi's row, type **100**, look at the calculation and the gold note, then **Confirm purchase**. | "`BuyFromSellerModal` inherits `TakeOrderModalBase`. Confirm runs `MarketOrderRepository.ExecuteTrade` in **one `SqlTransaction`**: self-trade check, price-band re-check, then my 12,501 BDT is **held by EdgeTrade** (moved from Available to escrow) and Mehedi's USD stays held too. **No money changes hands yet.** The trade is saved with status *AwaitingSeller*." |
+| **2:00** | The **ReceiptModal** appears, marked **P2P TRADE ON HOLD**. Point at *Status: Awaiting seller* and *Held from you*, then **Done**. Open **My orders › Trades** to show the gold "Held by EdgeTrade" card. | "The receipt is built by a static factory, `ReceiptModal.ForTrade`, and changes its lines with the trade status." |
+| **2:20** | **Wallets** → **Deposit** → Amount **20000**, channel bKash, reference `BKS-DEMO1` → **Submit request**. | "The deposit is *Pending*. The balance is not credited until an admin approves it." Point at **Locked in escrow**: the held 12,501 BDT is in there. |
+| **2:35** | **Sign out**. Log in as `mehedi` / `1234`. A warning toast says a buyer opened a trade; the **My orders** badge is coral. Open **My orders › Trades** → **Confirm payment received** → confirm. | "Only the seller can confirm, and only once: `ConfirmPaymentReceived` checks `SellerUserId` and the status inside a transaction and moves the trade to *AwaitingAdmin*. Still no money has moved." |
+| **3:00** | **Sign out**. Log in as `admin` / `1234`. | "Same login, a different subclass, a different dashboard. The Approvals badge counts deposits plus trades ready for release." |
+| **3:10** | **Approvals** → in **P2P trades held by EdgeTrade**, **Approve** on T-00008 → confirm. Then **Approve** rafiq's deposit. | "Only now does money move: `ApproveTradeCore` consumes both held amounts, pays rafiq 100 USD and Mehedi 12,438.50 BDT, and puts the 62.51 BDT fee in the treasury, all in one transaction. A trade still awaiting the seller has no Approve button, only Reject (which refunds everyone)." |
+| **3:35** | **Dashboard**: point at **Earned platform fees** and the **Live system audit feed** (opened, confirmed, approved lines). | "The fee from this trade is here, and every step of the trade is in the audit feed." *(Optional: Market config slider, or Moderation → Freeze.)* |
+| **3:50** | Sign out → log in as `rafiq` → **My orders › Trades** (now *Completed*) → **Analytics**. | "The chart is 30 days of `CurrencyRateHistory` plus today's live rate, priced in my currency. The cross-rate matrix uses one formula: TargetRateToBdt ÷ BaseRateToBdt." |
+| **4:20** | **Ledger** → **Receipt** on the trade row. | "Trades, deposits and withdrawals are merged with `UNION ALL`; the trade now shows *Settled*. That is the complete flow." **Done.** |
 
 ## 4.2 Fifteen likely viva questions, with model answers
 
@@ -2176,13 +2239,15 @@ The compiler enforces `readonly`; the access modifier enforces `private set`.
 
 **7. What does `SqlTransaction` protect, and how?**
 
-* A trade updates several rows in four tables: two wallets debited or consumed, two credited, the order updated,
-  the trade inserted, the fee total updated, an audit line inserted.
+* Each step of a trade touches several rows. Opening it holds the buyer's payment in escrow, reserves the seller's
+  escrow, updates the order and inserts the trade. The admin's approval consumes both held amounts, credits both
+  traders, updates the fee total and the trade status, and writes an audit line.
 * `DbHelper.ExecuteInTransaction` runs them on one connection and transaction: `Commit()` if everything succeeds,
   `Rollback()` plus `throw;` if anything fails. It is all or nothing, so money is never half-moved.
-* `LoadOrderForUpdate` uses `WITH (UPDLOCK, ROWLOCK)` so two people cannot fill the same order simultaneously.
+* `LoadOrderForUpdate` uses `WITH (UPDLOCK, ROWLOCK)` so two people cannot fill the same order simultaneously, and
+  `LoadTradeForUpdate` does the same for a trade, so two admins cannot approve (or approve and reject) it at once.
 * The same pattern protects ad posting (escrow lock), cancellation (escrow release), registration (user + 60
-  wallets) and deposit approval.
+  wallets), deposit approval, seller confirmation, and trade approval or rejection.
 
 **8. How do you store passwords, and how do you prevent SQL injection?**
 
@@ -2258,6 +2323,21 @@ You can never spend escrowed money, and withdrawals only use Available.
 * The `.Designer.cs` files hold a static preview whose named buttons are wired to the *same* handlers, so
   double-clicking a button in the designer opens its code.
 * At runtime `DesignerPreview.Begin(this)` deletes the preview and the real controls take over.
+
+**16. Why does a P2P trade wait for the seller and an admin? How is the money kept safe meanwhile?**
+
+* In real P2P trading the buyer pays first and the seller must check the money actually arrived. So EdgeTrade never
+  releases a trade on the buyer's click alone. Taking an ad (`ExecuteTrade`) only **holds** both sides' funds in
+  escrow, with `Status = 'AwaitingSeller'`. The seller confirms receipt (`ConfirmPaymentReceived` → `AwaitingAdmin`),
+  and **only an admin** can release it (`AdminRepository.ApproveTrade` → `Completed`).
+* While it waits, the money cannot be spent or withdrawn: it sits in `Wallets.EscrowLockedBalance`, and withdrawals and
+  new ads only use `AvailableBalance`.
+* Every rule is checked **on the server, inside a transaction, with a row lock**: only the trade's seller can confirm,
+  only once; the admin cannot approve before the seller confirms; nobody can approve or reject twice.
+* If something is wrong, the admin rejects it (`RejectTrade`): the taker is refunded and the maker's part goes back on
+  the ad, or back to Available if the ad was cancelled meanwhile. The `OrderEscrowUsed` column makes the reversal exact.
+* `TradeStatus` (a static class of constants plus `IsPending` and `Label`) keeps the four status strings in one place,
+  and the database `CHECK` constraint rejects any other value.
 
 ## 4.3 One-line answers for quick-fire questions
 
@@ -2351,9 +2431,11 @@ Most successful actions end with `NotifyDataChanged()` (`UserControls/ViewBase.c
      then values every wallet at the live rate and divides by your pricing currency's rate (the gold "Est.
      portfolio" figure);
    * **trader** nav badge: **R** `SELECT (SELECT COUNT(*) FROM dbo.MarketOrders WHERE CreatorUserId = @U AND Status IN ('Open','PartiallyFilled')) + (SELECT COUNT(*) FROM dbo.TargetWatchers WHERE UserId = @U AND Status = 'Watching')`
-     gives the gold number on **My orders**;
-   * **admin** nav badge: **R** `SELECT COUNT(*) FROM dbo.DepositRequests WHERE Status = 'Pending'` gives the coral
-     number on **Approvals**.
+     plus **R** `SELECT COUNT(*) FROM dbo.Trades WHERE SellerUserId = @U AND Status = 'AwaitingSeller'` gives the
+     number on **My orders**. It is coral when trades are waiting for *your* payment confirmation, and a warning toast
+     appears whenever that count goes up ("A buyer opened a trade on your ad…");
+   * **admin** nav badge: **R** `SELECT (SELECT COUNT(*) FROM dbo.DepositRequests WHERE Status = 'Pending') + (SELECT COUNT(*) FROM dbo.Trades WHERE Status = 'AwaitingAdmin')`
+     gives the coral number on **Approvals**.
 
 If the page's query throws a `SqlException`, `SafeReload` catches it and shows the error toast "Could not load data: …"
 instead of crashing.
@@ -2625,7 +2707,8 @@ The splash has **no buttons**. It runs by itself:
   3. It creates `new BuyFromSellerModal(order, stats)` on the Buy tab or `new SellToBuyerModal(order, stats)` on the
      Sell tab. Both are stored in a `TakeOrderModalBase` variable (**polymorphism**). Then [MODAL] (see 5.11).
   4. If `OK`:
-     * the toast **"Purchase complete — trade T-00008 settled."** (or "Sale complete");
+     * the toast **"Trade T-00008 opened — funds are held by EdgeTrade until the seller confirms the payment and an
+       admin approves. Track it in My orders › Trades."**;
      * `ReceiptModal.ForTrade(modal.TradeId, userId)` (see 5.18), shown with `ShowModal`;
      * [REFRESH].
 
@@ -2679,7 +2762,7 @@ The splash has **no buttons**. It runs by itself:
 
 ## 5.7 My orders page (`UserControls/MyOrdersView.cs`)
 
-#### Tabs: Sell ads / Buy ads / Watchers / History (**UI only**)
+#### Tabs: Sell ads / Buy ads / Trades / Watchers / History (**UI only**)
 
 * `_tabs.SelectedIndexChanged += delegate { Render(); };`. It re-draws from the `_all` and `_watchers` data already
   loaded. No SQL.
@@ -2712,6 +2795,30 @@ The splash has **no buttons**. It runs by itself:
 * **Wiring:** `btnPostAd_Click` (line 457) → `PostAd()` (line 233) → `new PostAdModal(tab != BuyTab, null)` →
   [MODAL] (see 5.10).
 * **After `OK`:** a toast, a switch to the **Sell ads** or **Buy ads** tab to match what you posted, and [REFRESH].
+
+#### Confirm payment received (on a Trades-tab card, **seller only**, while *Awaiting seller*)
+
+* **Wiring:** `card.ActionClicked += delegate { OnTradeAction(captured); };` → `OnTradeAction(row)`. If you are the
+  trade's seller and its status is `AwaitingSeller`, it calls `ConfirmPayment(row, tradeId)`; otherwise it opens the
+  receipt (the **Details** action).
+* **Steps:**
+  1. `ConfirmModal.Ask(…, "Confirm payment for T-00008", "Confirm that Rafiqul Islam has paid you 12,501.00 BDT? Only
+     confirm once the money is really in your account. An admin then approves the trade and your 100.00 USD is released
+     to the buyer.", "Payment received", Buy)`. If you answer No, stop.
+  2. `_orders.ConfirmPaymentReceived(tradeId, userId)` runs a **transaction**:
+     * **R** `SELECT t.TradeId, …, t.Status, t.OrderEscrowUsed, b.Username AS BuyerUsername, s.Username AS SellerUsername FROM dbo.Trades t WITH (UPDLOCK, ROWLOCK) INNER JOIN dbo.Users b … INNER JOIN dbo.Users s … WHERE t.TradeId = @TradeId;`
+       (`LoadTradeForUpdate`). Missing: **"Trade #x was not found."**
+     * not the seller → **`UnauthorizedAccessException`: "Only the seller can confirm that the payment was received."**
+     * not `AwaitingSeller` → **"Trade #x is awaiting admin and cannot be confirmed again."**
+     * **W** `UPDATE dbo.Trades SET Status = 'AwaitingAdmin', SellerConfirmedAt = GETDATE() WHERE TradeId = @TradeId;`
+     * **W** `INSERT INTO dbo.AuditLogs … 'Confirmed payment of 12,501.00 BDT received from rafiq for trade #8 — awaiting admin approval', 'info'`
+     * Commit.
+  3. The toast **"Payment confirmed for T-00008 — waiting for admin approval to release the funds."** and [REFRESH].
+* **Money moved:** none. Both amounts are still held.
+
+#### Details (on any other Trades-tab card)
+
+* `OnTradeAction` → `ReceiptModal.ForTrade(tradeId, userId)` → **R** the receipt query (see 5.18) → `ShowModal`.
 
 ## 5.8 Analytics page (`UserControls/AnalyticsView.cs`)
 
@@ -2877,35 +2984,33 @@ The splash has **no buttons**. It runs by itself:
   5. **R** `SELECT MaxPriceBandPct, PlatformFeePct FROM dbo.PlatformSettings …`
   6. **R** `SELECT LastApiRateToBdt …`, twice. `ValidatePriceBand` **runs again**, because the live rate may have moved
      since the ad was posted: **"This ad is no longer within the live price band. Rate …"**
-  7. C#: `quoteTotal = 100 × 125.01 = 12,501.0000`; `fee = 12,501 × 0.50 / 100 = 62.5050`;
-     `sellerProceeds = 12,438.4950`.
+  7. C#: `quoteTotal = 100 × 125.01 = 12,501.0000`; `fee = 12,501 × 0.50 / 100 = 62.5050`. The fee is stored on the
+     trade and collected only when the admin approves.
   8. **If it is a `SellOfferOrder`** (you are buying):
-     * **W** `DebitAvailable`: `UPDATE dbo.Wallets SET AvailableBalance = AvailableBalance - 12501.0000 … WHERE UserId = rafiq AND CurrencyCode = 'BDT' AND AvailableBalance >= 12501.0000;`.
+     * **W** `LockEscrow` — your payment is **held by EdgeTrade**:
+       `UPDATE dbo.Wallets SET AvailableBalance = AvailableBalance - 12501.0000, EscrowLockedBalance = EscrowLockedBalance + 12501.0000 … WHERE UserId = rafiq AND CurrencyCode = 'BDT' AND AvailableBalance >= 12501.0000;`.
        If 0 rows change: **"Insufficient available BDT balance. Required 12,501.00, available …"**, plus "Deposit funds
        from the Wallets page first."
-     * **W** `ConsumeEscrow`: `UPDATE dbo.Wallets SET EscrowLockedBalance = EscrowLockedBalance - 100 … WHERE UserId = mehedi AND CurrencyCode = 'USD' AND EscrowLockedBalance >= 100;`
+     * Mehedi's 100 USD **stays in his escrow**; it is now reserved for this trade (`orderEscrowUsed = 100`).
 
      **If it is a `BuyBidOrder`** (you are selling):
-     * **W** `DebitAvailable` takes *your* USD;
-     * **W** `ConsumeEscrow` takes the bidder's escrowed BDT (capped at what is locked);
-     * if rounding left the escrow short, **W** `DebitAvailable` tops up the rest from the bidder's Available BDT.
-  9. **W** `CreditAvailable` (buyer receives the coin): `EnsureWallet` (`IF NOT EXISTS … INSERT`) +
-     `UPDATE dbo.Wallets SET AvailableBalance = AvailableBalance + 100 … WHERE UserId = rafiq AND CurrencyCode = 'USD';`
-  10. **W** `CreditAvailable` (seller receives the money minus the fee): the same, +12,438.4950 BDT to Mehedi.
-  11. C#: `newRemaining = 450 − 100 = 350` and the status becomes `PartiallyFilled` (or `Filled` at 0). If the order
-      is now Filled and escrow is left over from rounding, **W** `ReleaseEscrow` returns it to the creator.
-  12. **W** `UPDATE dbo.MarketOrders SET RemainingQuantity = @Remaining, EscrowLockedAmount = @Escrow, Status = @Status WHERE OrderId = @OrderId;`
-  13. **W** `INSERT INTO dbo.Trades (OrderId, BuyerUserId, SellerUserId, BaseCurrency, QuoteCurrency, TradedQuantity, AgreedRate, QuoteTotalAmount, PlatformFeeAmount) VALUES (…); SELECT CAST(SCOPE_IDENTITY() AS INT);`.
+     * **W** `LockEscrow` holds *your* USD (Available → Escrow);
+     * the bidder's escrowed BDT is reserved for the trade (capped at what the ad has locked);
+     * if rounding left the ad's escrow short, **W** `LockEscrow` holds the rest from the bidder's Available BDT.
+  9. C#: `newRemaining = 450 − 100 = 350` and the status becomes `PartiallyFilled` (or `Filled` at 0). If the order
+     is now fully reserved and escrow is left over from rounding, **W** `ReleaseEscrow` returns it to the creator.
+  10. **W** `UPDATE dbo.MarketOrders SET RemainingQuantity = @Remaining, EscrowLockedAmount = @Escrow, Status = @Status WHERE OrderId = @OrderId;`
+  11. **W** `INSERT INTO dbo.Trades (OrderId, BuyerUserId, SellerUserId, BaseCurrency, QuoteCurrency, TradedQuantity, AgreedRate, QuoteTotalAmount, PlatformFeeAmount, Status, OrderEscrowUsed) VALUES (…, 'AwaitingSeller', 100); SELECT CAST(SCOPE_IDENTITY() AS INT);`.
       The database's `CHECK (BuyerUserId <> SellerUserId)` is a second guard against self-trading.
-  14. If fee > 0: **R** `SELECT LastApiRateToBdt FROM dbo.Currencies WHERE CurrencyCode = 'BDT'`, then
-      **W** `UPDATE dbo.PlatformSettings SET TotalEarnedFeesBdt = TotalEarnedFeesBdt + @FeeBdt, UpdatedAt = GETDATE() WHERE SettingId = 1;`.
-      The fee is converted to BDT first.
-  15. **R** `SELECT Username FROM dbo.Users WHERE UserId = @UserId;` (the maker's name), then
-      **W** `INSERT INTO dbo.AuditLogs … 'Bought 100.00 USD from mehedi on USD/BDT @ 125.01 (trade #8)', 'success'`.
-  16. Commit, and return `TradeId`.
-* **Tables changed:** `Wallets` (4–5 rows), `MarketOrders` (1), `Trades` (+1), `PlatformSettings` (1), `AuditLogs`
-  (+1). **If any step throws, none of these change.**
-* **After:** `DialogResult = OK`. The Marketplace then shows the toast, the receipt (see 5.18) and [REFRESH].
+  12. **R** `SELECT Username FROM dbo.Users …` twice (buyer and seller names), then
+      **W** `INSERT INTO dbo.AuditLogs … 'Opened trade #8: rafiq buys 100.00 USD from mehedi on USD/BDT @ 125.01 — funds held by EdgeTrade until mehedi confirms the payment', 'info'`.
+  13. Commit, and return `TradeId`.
+* **Tables changed:** `Wallets` (1–2 rows: escrow holds), `MarketOrders` (1), `Trades` (+1, `AwaitingSeller`),
+  `AuditLogs` (+1). **Nobody has been paid yet** and `PlatformSettings` is untouched. **If any step throws, none of
+  these change.**
+* **After:** `DialogResult = OK`. The Marketplace then shows the toast "Trade T-00008 opened — funds are held by
+  EdgeTrade…", the receipt marked **P2P TRADE ON HOLD** (see 5.18) and [REFRESH]. What happens next is traced in
+  Section 6.
 * **Errors** (red box; the dialog stays open): `SelfTradeException`, `InsufficientAvailableFundsException`,
   `PriceBandViolationException`, `ArgumentException`, `InvalidOperationException`, `UnauthorizedAccessException`,
   and `SqlException` (**"Database error: …"**).
@@ -3116,6 +3221,49 @@ The splash has **no buttons**. It runs by itself:
 
 * It is drawn with command `"none"`, so `Grid_ButtonClick` ignores it.
 
+#### Approve (mint, on a held trade that is *Awaiting admin*)
+
+* **Wiring:** `_trades.ButtonClick += Trades_ButtonClick;`, `Command == "approve"`, `RowTag` = the trade's `DataRow`
+  from `GetTradeApprovals`.
+* **Steps:**
+  1. `ConfirmModal.Ask(…, "Approve trade T-00008", "Mehedi Hasan confirmed receiving the payment. Release 100.00 USD to
+     Rafiqul Islam and 12,438.50 BDT to Mehedi Hasan (platform fee 62.51 BDT)?", "Approve & release", Buy)`.
+  2. `_admin.ApproveTrade(tradeId, adminId, "Released by admin")` → a **transaction** running
+     `MarketOrderRepository.ApproveTradeCore`:
+     1. **R** `LoadTradeForUpdate` (locks the trade row). `AwaitingSeller` → **"Trade #x cannot be approved until the
+        seller confirms the payment was received."** Already reviewed → **"Trade #x has already been completed."**
+     2. **W** `ConsumeEscrow` the buyer's held payment:
+        `UPDATE dbo.Wallets SET EscrowLockedBalance = EscrowLockedBalance - 12501 … WHERE UserId = rafiq AND CurrencyCode = 'BDT' AND EscrowLockedBalance >= 12501;`
+     3. **W** `ConsumeEscrow` the seller's held USD: the same for Mehedi, `USD`, 100.
+     4. **W** `CreditAvailable` +100 USD to rafiq (`EnsureWallet` + `UPDATE … AvailableBalance + 100`).
+     5. **W** `CreditAvailable` +12,438.4950 BDT to Mehedi (payment minus fee).
+     6. If fee > 0: **R** the quote currency's rate, then **W** `UPDATE dbo.PlatformSettings SET TotalEarnedFeesBdt = TotalEarnedFeesBdt + @FeeBdt …`.
+     7. **W** `UPDATE dbo.Trades SET Status = 'Completed', ReviewedByAdminId = @AdminId, ReviewedAt = GETDATE(), AdminNote = @Note WHERE TradeId = @TradeId;`
+     8. **W** `INSERT INTO dbo.AuditLogs … 'Approved trade #8: released 100.00 USD to rafiq and 12,438.50 BDT to mehedi (fee 62.51 BDT)', 'success'`
+     9. Commit.
+  3. The toast **"Trade T-00008 approved — funds released to both traders."** and [REFRESH].
+* **Tables changed:** `Wallets` (4 rows), `PlatformSettings`, `Trades`, `AuditLogs`. This is the moment money actually
+  changes hands.
+
+#### Reject (coral, on any held trade)
+
+* The same handler with `Command == "reject"`:
+  1. `ConfirmModal` "Reject the trade between Rafiqul Islam and Mehedi Hasan? Nothing is released: every held amount
+     goes back to its owner and the quantity returns to the ad."
+  2. `_admin.RejectTrade(tradeId, adminId, "Rejected by admin")` → a **transaction** running `RejectTradeCore`:
+     1. **R** `LoadTradeForUpdate`; not `AwaitingSeller`/`AwaitingAdmin` → **"Trade #x has already been …"**
+     2. **R** `LoadOrderForUpdate(orderId)` (locks the ad).
+     3. **W** `ReleaseEscrow` the taker's held funds back to their Available balance (the buyer's payment for a sell ad,
+        the seller's coins for a buy ad).
+     4. If the ad is **not cancelled**: **W** `UPDATE dbo.MarketOrders SET RemainingQuantity = @Remaining, EscrowLockedAmount = EscrowLockedAmount + @OrderEscrowUsed, Status = 'Open'/'PartiallyFilled' …`
+        puts the quantity back on the ad; any rounding top-up the maker held is released to them.
+        If the ad **was cancelled** meanwhile: **W** `ReleaseEscrow` returns the maker's held part to their Available
+        balance instead.
+     5. **W** `UPDATE dbo.Trades SET Status = 'Rejected', ReviewedByAdminId, ReviewedAt, AdminNote …`
+     6. **W** an audit line with level `error`: "Rejected trade #8 (…): all held funds refunded".
+     7. Commit.
+  3. The toast **"Trade T-00008 rejected — all held funds refunded."** and [REFRESH].
+
 ## 5.21 Market config (`UserControls/MarketConfigView.cs`)
 
 #### Price-band and Platform-fee sliders
@@ -3240,7 +3388,11 @@ The splash has **no buttons**. It runs by itself:
 | Shell | Menu buttons | page `LoadData()` | — | no |
 | Marketplace | Buy/Sell switch, currency chips/dropdown, Refresh | `GetSellOffers` / `GetBuyBids` / `GetAdvertiserStats` | — | no |
 | Marketplace | + Post ad → Post sell/buy ad | `MarketOrderRepository.CreateSellOffer` / `CreateBuyBid` | Wallets (lock escrow), MarketOrders, AuditLogs | **yes** |
-| Marketplace | Buy USD / Sell USD → Confirm | `MarketOrderRepository.ExecuteTrade` | Wallets, MarketOrders, Trades, PlatformSettings, AuditLogs | **yes** |
+| Marketplace | Buy USD / Sell USD → Confirm | `MarketOrderRepository.ExecuteTrade` (opens a **held** trade) | Wallets (escrow hold), MarketOrders, Trades, AuditLogs | **yes** |
+| My orders › Trades | Confirm payment received (seller) | `MarketOrderRepository.ConfirmPaymentReceived` | Trades, AuditLogs | **yes** |
+| My orders › Trades | Details | `TradeRepository.GetTradeReceipt` | — | no |
+| Approvals | Approve (held trade) | `AdminRepository.ApproveTrade` → `ApproveTradeCore` | Wallets, PlatformSettings, Trades, AuditLogs | **yes** |
+| Approvals | Reject (held trade) | `AdminRepository.RejectTrade` → `RejectTradeCore` | Wallets, MarketOrders, Trades, AuditLogs | **yes** |
 | Marketplace / My orders | Cancel / Cancel ad & release escrow | `MarketOrderRepository.CancelOrder` | Wallets (release escrow), MarketOrders, AuditLogs | **yes** |
 | Wallets | Deposit → Submit request | `WalletRepository.SubmitDepositRequest` | DepositRequests, AuditLogs | **yes** |
 | Wallets | Withdraw → Confirm withdrawal | `WalletRepository.Withdraw` | Wallets, Withdrawals, AuditLogs | **yes** |
@@ -3258,3 +3410,96 @@ The splash has **no buttons**. It runs by itself:
 | Moderation | Freeze / Unfreeze | `AdminRepository.SetUserStatus` + audit | Users, AuditLogs | no (single UPDATE) |
 | Moderation | Force-cancel & refund | `AdminRepository.ForceCancelOrder` → `CancelOrderInternal` | Wallets, MarketOrders, AuditLogs | **yes** |
 | Any dialog | Cancel / ✕ / Esc / Done / Copy receipt / Show / Max / Use API rate / ⇄ / filters / tabs | — | — | — (**UI only**) |
+
+---
+
+# SECTION 6 — Held-Trade Workflow (seller confirmation + admin approval)
+
+## 6.1 The rule in one sentence
+
+**Taking an ad never moves money.** The buyer's payment and the seller's currency are **held by EdgeTrade** (in
+escrow) until the **seller confirms** the payment arrived, and then **only an admin** can approve the release. An admin
+can also reject the trade, which refunds everyone.
+
+## 6.2 The four statuses (`Models/TradeStatus.cs`, `Trades.Status`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> AwaitingSeller: buyer/taker clicks Confirm<br/>ExecuteTrade — funds HELD
+    AwaitingSeller --> AwaitingAdmin: seller clicks Confirm payment received<br/>ConfirmPaymentReceived
+    AwaitingAdmin --> Completed: admin clicks Approve<br/>ApproveTrade — funds RELEASED, fee collected
+    AwaitingSeller --> Rejected: admin clicks Reject<br/>RejectTrade — everything refunded
+    AwaitingAdmin --> Rejected: admin clicks Reject
+    Completed --> [*]
+    Rejected --> [*]
+```
+
+| Status | Who acts next | Money |
+|---|---|---|
+| `AwaitingSeller` | the **seller** confirms the payment arrived (or an admin rejects) | held: buyer's payment + seller's currency are in escrow |
+| `AwaitingAdmin` | an **admin** approves or rejects | still held |
+| `Completed` | — | released: buyer got the currency, seller got the payment minus the 0.50% fee, fee in the treasury |
+| `Rejected` | — | refunded: every held amount back with its owner (or back on the ad) |
+
+`TradeStatus` is a `static class` with the four `const string` values plus two helpers: `IsPending(status)` (true for
+the two Awaiting states) and `Label(status)` ("Awaiting seller", …). The database enforces the same four values with
+`CHECK (Status IN ('AwaitingSeller','AwaitingAdmin','Completed','Rejected'))`.
+
+## 6.3 Who holds what, at each step
+
+Example: rafiq buys 100 USD from Mehedi's sell ad at 125.01 BDT (total 12,501 BDT, fee 62.505 BDT).
+
+| Step | rafiq (buyer) | mehedi (seller) | Ad | Treasury |
+|---|---|---|---|---|
+| Before | Available 285,000 BDT | 450 USD in escrow (backing the ad) | 450 left | — |
+| **Open** (`ExecuteTrade`) | Available −12,501 → **Escrow +12,501 BDT (held)** | 100 of his escrowed USD now **reserved for the trade** | 350 left | — |
+| **Seller confirms** | unchanged | unchanged | unchanged | — |
+| **Admin approves** | Escrow −12,501 BDT; **Available +100 USD** | Escrow −100 USD; **Available +12,438.495 BDT** | unchanged | **+62.505 BDT** |
+| *or* **Admin rejects** | Escrow −12,501 → **Available +12,501 BDT** (refund) | his 100 USD goes **back onto the ad** | 450 left again | — |
+
+For a **buy ad** (someone sells *into* a buyer's bid) the roles flip: the taker is the seller, whose currency goes into
+escrow at opening, and the maker's already-escrowed payment is reserved for the trade.
+
+**Accounting rule (tested):** at every moment, each wallet's `EscrowLockedBalance` equals the escrow of its owner's
+open ads **plus** the funds held by its owner's pending trades. The test harness checked this after every step of
+every scenario.
+
+## 6.4 The code, method by method
+
+| Step | UI (who clicks what) | Backend method | Guards (all inside one `SqlTransaction`, row locked with `UPDLOCK`) |
+|---|---|---|---|
+| Open | Marketplace → **Buy/Sell** → **Confirm purchase/sale** (`TakeOrderModalBase.Execute`) | `MarketOrderRepository.ExecuteTrade` | no self-trade (`SelfTradeException`); account active; quantity within limits; price inside the ±5% band; enough Available balance to hold (`InsufficientAvailableFundsException`) |
+| Confirm | Seller: **My orders › Trades › Confirm payment received** (`MyOrdersView.ConfirmPayment`) | `MarketOrderRepository.ConfirmPaymentReceived` | caller must be the trade's seller (`UnauthorizedAccessException`); status must be `AwaitingSeller` |
+| Approve | Admin: **Approvals › P2P trades held by EdgeTrade › Approve** (`ApprovalsView.Trades_ButtonClick`) | `AdminRepository.ApproveTrade` → `MarketOrderRepository.ApproveTradeCore` | status must be `AwaitingAdmin`, i.e. the seller has confirmed. An `AwaitingSeller` trade shows **no Approve button**, and the server refuses anyway. |
+| Reject | Admin: **Approvals › … › Reject** | `AdminRepository.RejectTrade` → `MarketOrderRepository.RejectTradeCore` | status must be `AwaitingSeller` or `AwaitingAdmin` |
+
+Supporting pieces:
+
+* `LoadTradeForUpdate` (`SELECT … FROM dbo.Trades WITH (UPDLOCK, ROWLOCK) …`) locks the trade row, so two admins
+  cannot approve and reject the same trade at the same time.
+* `MarkTradeReviewed` stamps `Status`, `ReviewedByAdminId`, `ReviewedAt` and `AdminNote`.
+* `Trades.OrderEscrowUsed` records exactly how much of the ad's escrow the trade reserved, so a rejection can put back
+  the same amount.
+* If the ad was **cancelled** while a trade on it was held, cancelling releases only the ad's *unreserved* escrow; a
+  later rejection returns the reserved part straight to the maker's Available balance.
+
+## 6.5 What changed on screen
+
+| Screen | Change |
+|---|---|
+| Buy/Sell dialog | gold note: "Your payment is held by EdgeTrade, not sent yet…" |
+| Marketplace | toast after taking an ad: "Trade T-00008 opened — funds are held by EdgeTrade…"; receipt marked **P2P TRADE ON HOLD** |
+| My orders | new **Trades (n)** tab with a card per trade; the seller gets **Confirm payment received** |
+| Sidebar | the **My orders** badge includes trades waiting for your confirmation (coral), plus a warning toast when a new one arrives |
+| Approvals (admin) | new **P2P trades held by EdgeTrade** grid above the deposits, with Approve (only after seller confirmation) and Reject |
+| Admin sidebar / dashboard | the Approvals badge and the **Pending approvals** KPI count deposits plus trades ready for release |
+| Ledger / receipts | trade status shown: *Awaiting seller*, *Awaiting admin*, *Settled*, *Rejected* |
+| Statistics | volume, trade counts, corridors and advertiser trade counts count **only completed** trades |
+
+## 6.6 Viva-ready explanation
+
+> "In real P2P trading the buyer pays first and the seller has to check the money actually arrived. So in EdgeTrade,
+> taking an ad only *holds* both sides' funds in escrow; the trade starts as *AwaitingSeller*. The seller confirms
+> receipt, which moves it to *AwaitingAdmin*, and only an admin can release it. Each step is one SQL transaction with a
+> row lock, and the server checks who is allowed to do what, so nobody can skip a step or do it twice. If anything is
+> wrong, the admin rejects the trade and every held amount goes back to its owner."

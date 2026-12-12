@@ -284,15 +284,17 @@ namespace EdgeTrade.Data
         }
 
         // ---------------------------------------------------------------
-        // Trade settlement
+        // Held trades: open → seller confirms → admin approves (or rejects)
         // ---------------------------------------------------------------
 
         /// <summary>
-        /// Takes <paramref name="quantity"/> (BaseCurrency) from an order in one atomic
-        /// SqlTransaction: self-trade check, fill limits, ±band re-validation against the
-        /// live benchmark, escrow settlement, platform fee (charged to the seller in
-        /// QuoteCurrency and credited to PlatformSettings.TotalEarnedFeesBdt), order update
-        /// and trade record. Returns the new TradeId.
+        /// Takes <paramref name="quantity"/> (BaseCurrency) from an order and opens a <b>held</b> trade in one
+        /// atomic SqlTransaction: self-trade check, fill limits and ±band re-validation against the live
+        /// benchmark, then both sides' funds are held by EdgeTrade (escrow) — the buyer's payment and the
+        /// seller's currency. No money changes hands yet: the trade waits for the seller to confirm the
+        /// payment arrived (<see cref="ConfirmPaymentReceived"/>) and for an admin to approve it
+        /// (<see cref="AdminRepository.ApproveTrade"/>). The 0.50% fee is calculated now and collected on approval.
+        /// Returns the new TradeId.
         /// </summary>
         public int ExecuteTrade(int orderId, int takerUserId, decimal quantity)
         {
@@ -321,41 +323,37 @@ namespace EdgeTrade.Data
 
                 decimal quoteTotal = order.CalculateQuoteTotal(qty);
                 decimal fee = Math.Round(quoteTotal * feePct / 100m, 4, MidpointRounding.AwayFromZero);
-                decimal sellerProceeds = quoteTotal - fee;
 
                 int buyerId;
                 int sellerId;
-                decimal escrowConsumed;
+                decimal orderEscrowUsed;
 
                 if (order is SellOfferOrder)
                 {
-                    // Creator escrowed BaseCurrency; taker pays QuoteCurrency from available balance.
+                    // The maker (seller) already escrowed the BaseCurrency when posting; that quantity is now
+                    // reserved for this trade. The taker (buyer) puts the payment on hold: Available → Escrow.
                     sellerId = order.CreatorUserId;
                     buyerId = takerUserId;
-                    WalletRepository.DebitAvailable(conn, tx, buyerId, order.QuoteCurrency, quoteTotal);
-                    escrowConsumed = qty;
-                    WalletRepository.ConsumeEscrow(conn, tx, sellerId, order.BaseCurrency, escrowConsumed);
+                    WalletRepository.LockEscrow(conn, tx, buyerId, order.QuoteCurrency, quoteTotal);
+                    orderEscrowUsed = qty;
                 }
                 else
                 {
-                    // Creator escrowed QuoteCurrency; taker delivers BaseCurrency from available balance.
+                    // The maker (buyer) already escrowed the QuoteCurrency payment; the taker (seller) puts the
+                    // BaseCurrency on hold: Available → Escrow.
                     buyerId = order.CreatorUserId;
                     sellerId = takerUserId;
-                    WalletRepository.DebitAvailable(conn, tx, sellerId, order.BaseCurrency, qty);
-                    escrowConsumed = Math.Min(quoteTotal, order.EscrowLockedAmount);
-                    WalletRepository.ConsumeEscrow(conn, tx, buyerId, order.QuoteCurrency, escrowConsumed);
-                    if (quoteTotal > escrowConsumed)
+                    WalletRepository.LockEscrow(conn, tx, sellerId, order.BaseCurrency, qty);
+                    orderEscrowUsed = Math.Min(quoteTotal, order.EscrowLockedAmount);
+                    if (quoteTotal > orderEscrowUsed)
                     {
-                        // Rounding residue across partial fills: buyer tops up from available balance.
-                        WalletRepository.DebitAvailable(conn, tx, buyerId, order.QuoteCurrency, quoteTotal - escrowConsumed);
+                        // Rounding residue across partial fills: the buyer holds the difference too.
+                        WalletRepository.LockEscrow(conn, tx, buyerId, order.QuoteCurrency, quoteTotal - orderEscrowUsed);
                     }
                 }
 
-                WalletRepository.CreditAvailable(conn, tx, buyerId, order.BaseCurrency, qty);
-                WalletRepository.CreditAvailable(conn, tx, sellerId, order.QuoteCurrency, sellerProceeds);
-
                 decimal newRemaining = order.RemainingQuantity - qty;
-                decimal newEscrow = order.EscrowLockedAmount - escrowConsumed;
+                decimal newEscrow = order.EscrowLockedAmount - orderEscrowUsed;
                 string newStatus = newRemaining == 0m ? MarketOrder.StatusFilled : MarketOrder.StatusPartiallyFilled;
                 if (newRemaining == 0m && newEscrow > 0m)
                 {
@@ -374,8 +372,8 @@ namespace EdgeTrade.Data
 
                 int tradeId = Convert.ToInt32(DbHelper.ExecuteScalar(conn, tx,
                     "INSERT INTO dbo.Trades (OrderId, BuyerUserId, SellerUserId, BaseCurrency, QuoteCurrency, " +
-                    "    TradedQuantity, AgreedRate, QuoteTotalAmount, PlatformFeeAmount) " +
-                    "VALUES (@OrderId, @Buyer, @Seller, @Base, @Quote, @Qty, @Rate, @Total, @Fee); " +
+                    "    TradedQuantity, AgreedRate, QuoteTotalAmount, PlatformFeeAmount, Status, OrderEscrowUsed) " +
+                    "VALUES (@OrderId, @Buyer, @Seller, @Base, @Quote, @Qty, @Rate, @Total, @Fee, @Status, @EscrowUsed); " +
                     "SELECT CAST(SCOPE_IDENTITY() AS INT);",
                     DbHelper.Param("@OrderId", orderId),
                     DbHelper.Param("@Buyer", buyerId),
@@ -385,27 +383,208 @@ namespace EdgeTrade.Data
                     DbHelper.AmountParam("@Qty", qty),
                     DbHelper.RateParam("@Rate", order.OfferedRate),
                     DbHelper.AmountParam("@Total", quoteTotal),
-                    DbHelper.AmountParam("@Fee", fee)));
+                    DbHelper.AmountParam("@Fee", fee),
+                    DbHelper.Param("@Status", TradeStatus.AwaitingSeller),
+                    DbHelper.AmountParam("@EscrowUsed", orderEscrowUsed)));
 
-                if (fee > 0m)
-                {
-                    decimal feeBdt = CurrencyConverter.ToBdt(fee, GetRateToBdt(conn, tx, order.QuoteCurrency));
-                    DbHelper.ExecuteNonQuery(conn, tx,
-                        "UPDATE dbo.PlatformSettings SET TotalEarnedFeesBdt = TotalEarnedFeesBdt + @FeeBdt, UpdatedAt = GETDATE() " +
-                        "WHERE SettingId = 1;",
-                        DbHelper.AmountParam("@FeeBdt", feeBdt));
-                }
-
-                string makerName = Convert.ToString(DbHelper.ExecuteScalar(conn, tx,
-                    "SELECT Username FROM dbo.Users WHERE UserId = @UserId;", DbHelper.Param("@UserId", order.CreatorUserId)));
+                string buyerName = UsernameOf(conn, tx, buyerId);
+                string sellerName = UsernameOf(conn, tx, sellerId);
                 AuditRepository.Log(conn, tx,
-                    (order is SellOfferOrder ? "Bought " : "Sold ") + CurrencyConverter.FormatAmount(qty, order.BaseCurrency)
-                    + (order is SellOfferOrder ? " from " : " to ") + makerName + " on " + order.PairSymbol
-                    + " @ " + CurrencyConverter.FormatRate(order.OfferedRate) + " (trade #" + tradeId + ")",
-                    AuditRepository.LevelSuccess);
+                    "Opened trade #" + tradeId + ": " + buyerName + " buys " + CurrencyConverter.FormatAmount(qty, order.BaseCurrency)
+                    + " from " + sellerName + " on " + order.PairSymbol + " @ " + CurrencyConverter.FormatRate(order.OfferedRate)
+                    + " — funds held by EdgeTrade until " + sellerName + " confirms the payment",
+                    AuditRepository.LevelInfo);
 
                 return tradeId;
             });
+        }
+
+        /// <summary>
+        /// Step 2 of a held trade: the seller confirms the buyer's payment has arrived.
+        /// The trade moves from AwaitingSeller to AwaitingAdmin. Funds stay held until an admin approves.
+        /// </summary>
+        public void ConfirmPaymentReceived(int tradeId, int sellerUserId)
+        {
+            DbHelper.RunInTransaction(delegate (SqlConnection conn, SqlTransaction tx)
+            {
+                DataRow trade = LoadTradeForUpdate(conn, tx, tradeId);
+                if (DbHelper.GetInt(trade, "SellerUserId") != sellerUserId)
+                {
+                    throw new UnauthorizedAccessException("Only the seller can confirm that the payment was received.");
+                }
+                string status = DbHelper.GetString(trade, "Status");
+                if (status != TradeStatus.AwaitingSeller)
+                {
+                    throw new InvalidOperationException("Trade #" + tradeId + " is " + TradeStatus.Label(status).ToLowerInvariant()
+                                                        + " and cannot be confirmed again.");
+                }
+
+                DbHelper.ExecuteNonQuery(conn, tx,
+                    "UPDATE dbo.Trades SET Status = @Status, SellerConfirmedAt = GETDATE() WHERE TradeId = @TradeId;",
+                    DbHelper.Param("@Status", TradeStatus.AwaitingAdmin),
+                    DbHelper.Param("@TradeId", tradeId));
+
+                AuditRepository.Log(conn, tx,
+                    "Confirmed payment of " + CurrencyConverter.FormatAmount(DbHelper.GetDecimal(trade, "QuoteTotalAmount"),
+                        DbHelper.GetString(trade, "QuoteCurrency"))
+                    + " received from " + DbHelper.GetString(trade, "BuyerUsername") + " for trade #" + tradeId
+                    + " — awaiting admin approval",
+                    AuditRepository.LevelInfo);
+            });
+        }
+
+        /// <summary>
+        /// Step 3 (admin): releases the held funds — the buyer receives the BaseCurrency, the seller receives the
+        /// QuoteCurrency minus the platform fee, and the fee is credited to PlatformSettings.TotalEarnedFeesBdt.
+        /// Runs inside the caller's transaction.
+        /// </summary>
+        internal static void ApproveTradeCore(SqlConnection conn, SqlTransaction tx, int tradeId, int adminUserId, string adminNote)
+        {
+            DataRow trade = LoadTradeForUpdate(conn, tx, tradeId);
+            string status = DbHelper.GetString(trade, "Status");
+            if (status == TradeStatus.AwaitingSeller)
+            {
+                throw new InvalidOperationException("Trade #" + tradeId + " cannot be approved until the seller confirms the payment was received.");
+            }
+            if (status != TradeStatus.AwaitingAdmin)
+            {
+                throw new InvalidOperationException("Trade #" + tradeId + " has already been " + TradeStatus.Label(status).ToLowerInvariant() + ".");
+            }
+
+            int buyerId = DbHelper.GetInt(trade, "BuyerUserId");
+            int sellerId = DbHelper.GetInt(trade, "SellerUserId");
+            string baseCcy = DbHelper.GetString(trade, "BaseCurrency");
+            string quoteCcy = DbHelper.GetString(trade, "QuoteCurrency");
+            decimal qty = DbHelper.GetDecimal(trade, "TradedQuantity");
+            decimal total = DbHelper.GetDecimal(trade, "QuoteTotalAmount");
+            decimal fee = DbHelper.GetDecimal(trade, "PlatformFeeAmount");
+
+            // Take both held amounts out of escrow, then pay each side.
+            WalletRepository.ConsumeEscrow(conn, tx, buyerId, quoteCcy, total);
+            WalletRepository.ConsumeEscrow(conn, tx, sellerId, baseCcy, qty);
+            WalletRepository.CreditAvailable(conn, tx, buyerId, baseCcy, qty);
+            WalletRepository.CreditAvailable(conn, tx, sellerId, quoteCcy, total - fee);
+
+            if (fee > 0m)
+            {
+                decimal feeBdt = CurrencyConverter.ToBdt(fee, GetRateToBdt(conn, tx, quoteCcy));
+                DbHelper.ExecuteNonQuery(conn, tx,
+                    "UPDATE dbo.PlatformSettings SET TotalEarnedFeesBdt = TotalEarnedFeesBdt + @FeeBdt, UpdatedAt = GETDATE() " +
+                    "WHERE SettingId = 1;",
+                    DbHelper.AmountParam("@FeeBdt", feeBdt));
+            }
+
+            MarkTradeReviewed(conn, tx, tradeId, TradeStatus.Completed, adminUserId, adminNote);
+
+            AuditRepository.Log(conn, tx,
+                "Approved trade #" + tradeId + ": released " + CurrencyConverter.FormatAmount(qty, baseCcy) + " to "
+                + DbHelper.GetString(trade, "BuyerUsername") + " and " + CurrencyConverter.FormatAmount(total - fee, quoteCcy)
+                + " to " + DbHelper.GetString(trade, "SellerUsername") + " (fee " + CurrencyConverter.FormatAmount(fee, quoteCcy) + ")",
+                AuditRepository.LevelSuccess);
+        }
+
+        /// <summary>
+        /// Admin rejection of a held trade (AwaitingSeller or AwaitingAdmin): everything is refunded.
+        /// The taker's held funds go back to their Available balance; the maker's part goes back onto the ad
+        /// (quantity and escrow restored) if the ad is still alive, otherwise back to the maker's Available balance.
+        /// Runs inside the caller's transaction.
+        /// </summary>
+        internal static void RejectTradeCore(SqlConnection conn, SqlTransaction tx, int tradeId, int adminUserId, string adminNote)
+        {
+            DataRow trade = LoadTradeForUpdate(conn, tx, tradeId);
+            string status = DbHelper.GetString(trade, "Status");
+            if (!TradeStatus.IsPending(status))
+            {
+                throw new InvalidOperationException("Trade #" + tradeId + " has already been " + TradeStatus.Label(status).ToLowerInvariant() + ".");
+            }
+
+            int buyerId = DbHelper.GetInt(trade, "BuyerUserId");
+            int sellerId = DbHelper.GetInt(trade, "SellerUserId");
+            string baseCcy = DbHelper.GetString(trade, "BaseCurrency");
+            string quoteCcy = DbHelper.GetString(trade, "QuoteCurrency");
+            decimal qty = DbHelper.GetDecimal(trade, "TradedQuantity");
+            decimal total = DbHelper.GetDecimal(trade, "QuoteTotalAmount");
+            decimal orderEscrowUsed = DbHelper.GetDecimal(trade, "OrderEscrowUsed");
+
+            MarketOrder order = LoadOrderForUpdate(conn, tx, DbHelper.GetInt(trade, "OrderId"));
+            decimal makerHeld;
+            if (order is SellOfferOrder)
+            {
+                WalletRepository.ReleaseEscrow(conn, tx, buyerId, quoteCcy, total);   // taker = buyer: payment refunded
+                makerHeld = qty;                                                       // seller's coins, still in escrow
+            }
+            else
+            {
+                WalletRepository.ReleaseEscrow(conn, tx, sellerId, baseCcy, qty);      // taker = seller: coins refunded
+                makerHeld = total;                                                     // buyer's payment, still in escrow
+            }
+
+            if (order.Status != MarketOrder.StatusCancelled)
+            {
+                // Put the quantity (and the escrow that backed it) back on the ad so others can take it.
+                decimal newRemaining = order.RemainingQuantity + qty;
+                string newStatus = newRemaining >= order.TotalQuantity ? MarketOrder.StatusOpen : MarketOrder.StatusPartiallyFilled;
+                DbHelper.ExecuteNonQuery(conn, tx,
+                    "UPDATE dbo.MarketOrders SET RemainingQuantity = @Remaining, EscrowLockedAmount = EscrowLockedAmount + @Escrow, " +
+                    "    Status = @Status WHERE OrderId = @OrderId;",
+                    DbHelper.AmountParam("@Remaining", newRemaining),
+                    DbHelper.AmountParam("@Escrow", orderEscrowUsed),
+                    DbHelper.Param("@Status", newStatus),
+                    DbHelper.Param("@OrderId", order.OrderId));
+                if (makerHeld > orderEscrowUsed)
+                {
+                    WalletRepository.ReleaseEscrow(conn, tx, order.CreatorUserId, order.EscrowCurrency, makerHeld - orderEscrowUsed);
+                }
+            }
+            else
+            {
+                // The ad was cancelled meanwhile: give the maker's held funds straight back.
+                WalletRepository.ReleaseEscrow(conn, tx, order.CreatorUserId, order.EscrowCurrency, makerHeld);
+            }
+
+            MarkTradeReviewed(conn, tx, tradeId, TradeStatus.Rejected, adminUserId, adminNote);
+
+            AuditRepository.Log(conn, tx,
+                "Rejected trade #" + tradeId + " (" + DbHelper.GetString(trade, "BuyerUsername") + " ← "
+                + DbHelper.GetString(trade, "SellerUsername") + ", " + CurrencyConverter.FormatAmount(qty, baseCcy) + "): all held funds refunded"
+                + (string.IsNullOrWhiteSpace(adminNote) ? string.Empty : " (" + adminNote.Trim() + ")"),
+                AuditRepository.LevelError);
+        }
+
+        private static DataRow LoadTradeForUpdate(SqlConnection conn, SqlTransaction tx, int tradeId)
+        {
+            DataRow row = DbHelper.ExecuteDataRow(conn, tx,
+                "SELECT t.TradeId, t.OrderId, t.BuyerUserId, t.SellerUserId, t.BaseCurrency, t.QuoteCurrency, t.TradedQuantity, " +
+                "       t.QuoteTotalAmount, t.PlatformFeeAmount, t.Status, t.OrderEscrowUsed, " +
+                "       b.Username AS BuyerUsername, s.Username AS SellerUsername " +
+                "FROM dbo.Trades t WITH (UPDLOCK, ROWLOCK) " +
+                "INNER JOIN dbo.Users b ON b.UserId = t.BuyerUserId " +
+                "INNER JOIN dbo.Users s ON s.UserId = t.SellerUserId " +
+                "WHERE t.TradeId = @TradeId;",
+                DbHelper.Param("@TradeId", tradeId));
+            if (row == null)
+            {
+                throw new InvalidOperationException("Trade #" + tradeId + " was not found.");
+            }
+            return row;
+        }
+
+        private static void MarkTradeReviewed(SqlConnection conn, SqlTransaction tx, int tradeId, string status,
+                                              int adminUserId, string adminNote)
+        {
+            DbHelper.ExecuteNonQuery(conn, tx,
+                "UPDATE dbo.Trades SET Status = @Status, ReviewedByAdminId = @AdminId, ReviewedAt = GETDATE(), AdminNote = @Note " +
+                "WHERE TradeId = @TradeId;",
+                DbHelper.Param("@Status", status),
+                DbHelper.Param("@AdminId", adminUserId),
+                DbHelper.Param("@Note", string.IsNullOrWhiteSpace(adminNote) ? null : adminNote.Trim()),
+                DbHelper.Param("@TradeId", tradeId));
+        }
+
+        private static string UsernameOf(SqlConnection conn, SqlTransaction tx, int userId)
+        {
+            return Convert.ToString(DbHelper.ExecuteScalar(conn, tx,
+                "SELECT Username FROM dbo.Users WHERE UserId = @UserId;", DbHelper.Param("@UserId", userId)));
         }
 
         /// <summary>
@@ -448,7 +627,8 @@ namespace EdgeTrade.Data
         {
             DataTable table = DbHelper.ExecuteDataTable(
                 "SELECT u.UserId, u.FullName, u.Username, " +
-                "       (SELECT COUNT(*) FROM dbo.Trades t WHERE t.BuyerUserId = u.UserId OR t.SellerUserId = u.UserId) AS TradeCount, " +
+                "       (SELECT COUNT(*) FROM dbo.Trades t WHERE (t.BuyerUserId = u.UserId OR t.SellerUserId = u.UserId) " +
+                "          AND t.Status = 'Completed') AS TradeCount, " +
                 "       (SELECT COUNT(*) FROM dbo.MarketOrders o WHERE o.CreatorUserId = u.UserId) AS AdCount, " +
                 "       (SELECT COUNT(*) FROM dbo.MarketOrders o WHERE o.CreatorUserId = u.UserId AND o.Status <> 'Cancelled') AS KeptCount " +
                 "FROM dbo.Users u;");
