@@ -1,4 +1,4 @@
-namespace EdgeTrade.Forms
+﻿namespace EdgeTrade.Forms
 {
     partial class LoginForm
     {
@@ -26,693 +26,450 @@ namespace EdgeTrade.Forms
         /// Required method for Designer support - do not modify
         /// the contents of this method with the code editor.
         /// </summary>
-        /// <remarks>
-        /// Static design-time preview (controls named "designer..."). At runtime
-        /// DesignerPreview.Begin removes it and the real UI is built in code.
-        /// </remarks>
         private void InitializeComponent()
         {
-            this.SuspendLayout();
-            this.designer1 = new System.Windows.Forms.Panel();
-            this.designer1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(43)))), ((int)(((byte)(14)))), ((int)(((byte)(70)))));
-            this.designer1.Location = new System.Drawing.Point(0, 0);
-            this.designer1.Size = new System.Drawing.Size(620, 720);
-            this.designer1.Name = "designer1";
-            this.Controls.Add(this.designer1);
-            this.designer2 = new System.Windows.Forms.Panel();
-            this.designer2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(246)))), ((int)(((byte)(238)))), ((int)(((byte)(255)))));
-            this.designer2.Location = new System.Drawing.Point(56, 48);
-            this.designer2.Size = new System.Drawing.Size(58, 58);
-            this.designer2.Name = "designer2";
-            this.designer1.Controls.Add(this.designer2);
-            this.designer3 = new System.Windows.Forms.Label();
-            this.designer3.AutoSize = false;
-            this.designer3.BackColor = System.Drawing.Color.Transparent;
-            this.designer3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(13)))), ((int)(((byte)(124)))));
-            this.designer3.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 15.66F, System.Drawing.FontStyle.Bold);
-            this.designer3.Location = new System.Drawing.Point(0, 0);
-            this.designer3.Size = new System.Drawing.Size(58, 35);
-            this.designer3.Text = "E$";
-            this.designer3.TextAlign = System.Drawing.ContentAlignment.BottomCenter;
-            this.designer3.Name = "designer3";
-            this.designer2.Controls.Add(this.designer3);
-            this.designer4 = new System.Windows.Forms.Label();
-            this.designer4.AutoSize = false;
-            this.designer4.BackColor = System.Drawing.Color.Transparent;
-            this.designer4.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(13)))), ((int)(((byte)(124)))));
-            this.designer4.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 6.38F, System.Drawing.FontStyle.Bold);
-            this.designer4.Location = new System.Drawing.Point(0, 33);
-            this.designer4.Size = new System.Drawing.Size(58, 20);
-            this.designer4.Text = "TRADE";
-            this.designer4.TextAlign = System.Drawing.ContentAlignment.TopCenter;
-            this.designer4.Name = "designer4";
-            this.designer2.Controls.Add(this.designer4);
-            this.designer5 = new System.Windows.Forms.Label();
-            this.designer5.AutoSize = false;
-            this.designer5.BackColor = System.Drawing.Color.Transparent;
-            this.designer5.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer5.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 17F, System.Drawing.FontStyle.Regular);
-            this.designer5.Location = new System.Drawing.Point(128, 50);
-            this.designer5.Size = new System.Drawing.Size(300, 32);
-            this.designer5.Text = "EdgeTrade";
-            this.designer5.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer5.Name = "designer5";
-            this.designer1.Controls.Add(this.designer5);
-            this.designer6 = new System.Windows.Forms.Label();
-            this.designer6.AutoSize = false;
-            this.designer6.BackColor = System.Drawing.Color.Transparent;
-            this.designer6.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer6.Font = new System.Drawing.Font("Segoe UI Variable Text", 8.75F, System.Drawing.FontStyle.Regular);
-            this.designer6.Location = new System.Drawing.Point(128, 82);
-            this.designer6.Size = new System.Drawing.Size(300, 20);
-            this.designer6.Text = "P2P multi-currency escrow exchange";
-            this.designer6.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer6.Name = "designer6";
-            this.designer1.Controls.Add(this.designer6);
-            this.designer7 = new System.Windows.Forms.Label();
-            this.designer7.AutoSize = false;
-            this.designer7.BackColor = System.Drawing.Color.Transparent;
-            this.designer7.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer7.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 20F, System.Drawing.FontStyle.Regular);
-            this.designer7.Location = new System.Drawing.Point(56, 160);
-            this.designer7.Size = new System.Drawing.Size(520, 38);
-            this.designer7.Text = "Trade global currencies directly,";
-            this.designer7.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer7.Name = "designer7";
-            this.designer1.Controls.Add(this.designer7);
-            this.designer8 = new System.Windows.Forms.Label();
-            this.designer8.AutoSize = false;
-            this.designer8.BackColor = System.Drawing.Color.Transparent;
-            this.designer8.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
-            this.designer8.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 20F, System.Drawing.FontStyle.Regular);
-            this.designer8.Location = new System.Drawing.Point(56, 196);
-            this.designer8.Size = new System.Drawing.Size(520, 38);
-            this.designer8.Text = "with escrow protection.";
-            this.designer8.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer8.Name = "designer8";
-            this.designer1.Controls.Add(this.designer8);
-            this.designer9 = new System.Windows.Forms.Label();
-            this.designer9.AutoSize = false;
-            this.designer9.BackColor = System.Drawing.Color.Transparent;
-            this.designer9.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(228)))), ((int)(((byte)(216)))), ((int)(((byte)(250)))));
-            this.designer9.Font = new System.Drawing.Font("Segoe UI Variable Text", 10.5F, System.Drawing.FontStyle.Regular);
-            this.designer9.Location = new System.Drawing.Point(56, 246);
-            this.designer9.Size = new System.Drawing.Size(508, 60);
-            this.designer9.Text = "Set your own exchange rates within \u00B15% of live interbank rates, lock funds in automated escrow and settle P2P trades instantly across 60 currencies.";
-            this.designer9.TextAlign = System.Drawing.ContentAlignment.TopLeft;
-            this.designer9.Name = "designer9";
-            this.designer1.Controls.Add(this.designer9);
-            this.designer10 = new System.Windows.Forms.Panel();
-            this.designer10.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(34)))), ((int)(((byte)(20)))), ((int)(((byte)(59)))));
-            this.designer10.Location = new System.Drawing.Point(56, 322);
-            this.designer10.Size = new System.Drawing.Size(508, 230);
-            this.designer10.Name = "designer10";
-            this.designer1.Controls.Add(this.designer10);
-            this.designer11 = new System.Windows.Forms.Label();
-            this.designer11.AutoSize = false;
-            this.designer11.BackColor = System.Drawing.Color.Transparent;
-            this.designer11.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer11.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.5F, System.Drawing.FontStyle.Regular);
-            this.designer11.Location = new System.Drawing.Point(18, 16);
-            this.designer11.Size = new System.Drawing.Size(300, 26);
-            this.designer11.Text = "Live reference rates (BDT)";
-            this.designer11.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer11.Name = "designer11";
-            this.designer10.Controls.Add(this.designer11);
-            this.designer12 = new System.Windows.Forms.Label();
-            this.designer12.AutoSize = false;
-            this.designer12.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(52)))), ((int)(((byte)(78)))));
-            this.designer12.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(52)))), ((int)(((byte)(224)))), ((int)(((byte)(161)))));
-            this.designer12.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 8.25F, System.Drawing.FontStyle.Regular);
-            this.designer12.Location = new System.Drawing.Point(330, 16);
-            this.designer12.Size = new System.Drawing.Size(160, 26);
-            this.designer12.Text = "\u25CF  open.er-api.com \u00B7 LIVE";
-            this.designer12.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            this.designer12.Name = "designer12";
-            this.designer10.Controls.Add(this.designer12);
-            this.designer13 = new System.Windows.Forms.Panel();
-            this.designer13.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(49)))), ((int)(((byte)(26)))), ((int)(((byte)(78)))));
-            this.designer13.Location = new System.Drawing.Point(18, 58);
-            this.designer13.Size = new System.Drawing.Size(110, 70);
-            this.designer13.Name = "designer13";
-            this.designer10.Controls.Add(this.designer13);
-            this.designer14 = new System.Windows.Forms.Label();
-            this.designer14.AutoSize = false;
-            this.designer14.BackColor = System.Drawing.Color.Transparent;
-            this.designer14.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
-            this.designer14.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular);
-            this.designer14.Location = new System.Drawing.Point(10, 8);
-            this.designer14.Size = new System.Drawing.Size(50, 20);
-            this.designer14.Text = "USD";
-            this.designer14.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer14.Name = "designer14";
-            this.designer13.Controls.Add(this.designer14);
-            this.designer15 = new System.Windows.Forms.Label();
-            this.designer15.AutoSize = false;
-            this.designer15.BackColor = System.Drawing.Color.Transparent;
-            this.designer15.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer15.Font = new System.Drawing.Font("Cascadia Mono", 7.5F, System.Drawing.FontStyle.Regular);
-            this.designer15.Location = new System.Drawing.Point(50, 8);
-            this.designer15.Size = new System.Drawing.Size(52, 20);
-            this.designer15.Text = "+0.00%";
-            this.designer15.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer15.Name = "designer15";
-            this.designer13.Controls.Add(this.designer15);
-            this.designer16 = new System.Windows.Forms.Label();
-            this.designer16.AutoSize = false;
-            this.designer16.BackColor = System.Drawing.Color.Transparent;
-            this.designer16.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer16.Font = new System.Drawing.Font("Cascadia Mono SemiBold", 10.5F, System.Drawing.FontStyle.Regular);
-            this.designer16.Location = new System.Drawing.Point(10, 34);
-            this.designer16.Size = new System.Drawing.Size(96, 26);
-            this.designer16.Text = "\u09F3 124.8231";
-            this.designer16.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer16.Name = "designer16";
-            this.designer13.Controls.Add(this.designer16);
-            this.designer17 = new System.Windows.Forms.Panel();
-            this.designer17.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(49)))), ((int)(((byte)(26)))), ((int)(((byte)(78)))));
-            this.designer17.Location = new System.Drawing.Point(138, 58);
-            this.designer17.Size = new System.Drawing.Size(110, 70);
-            this.designer17.Name = "designer17";
-            this.designer10.Controls.Add(this.designer17);
-            this.designer18 = new System.Windows.Forms.Label();
-            this.designer18.AutoSize = false;
-            this.designer18.BackColor = System.Drawing.Color.Transparent;
-            this.designer18.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
-            this.designer18.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular);
-            this.designer18.Location = new System.Drawing.Point(10, 8);
-            this.designer18.Size = new System.Drawing.Size(50, 20);
-            this.designer18.Text = "EUR";
-            this.designer18.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer18.Name = "designer18";
-            this.designer17.Controls.Add(this.designer18);
-            this.designer19 = new System.Windows.Forms.Label();
-            this.designer19.AutoSize = false;
-            this.designer19.BackColor = System.Drawing.Color.Transparent;
-            this.designer19.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer19.Font = new System.Drawing.Font("Cascadia Mono", 7.5F, System.Drawing.FontStyle.Regular);
-            this.designer19.Location = new System.Drawing.Point(50, 8);
-            this.designer19.Size = new System.Drawing.Size(52, 20);
-            this.designer19.Text = "+0.00%";
-            this.designer19.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer19.Name = "designer19";
-            this.designer17.Controls.Add(this.designer19);
-            this.designer20 = new System.Windows.Forms.Label();
-            this.designer20.AutoSize = false;
-            this.designer20.BackColor = System.Drawing.Color.Transparent;
-            this.designer20.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer20.Font = new System.Drawing.Font("Cascadia Mono SemiBold", 10.5F, System.Drawing.FontStyle.Regular);
-            this.designer20.Location = new System.Drawing.Point(10, 34);
-            this.designer20.Size = new System.Drawing.Size(96, 26);
-            this.designer20.Text = "\u09F3 135.0707";
-            this.designer20.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer20.Name = "designer20";
-            this.designer17.Controls.Add(this.designer20);
-            this.designer21 = new System.Windows.Forms.Panel();
-            this.designer21.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(49)))), ((int)(((byte)(26)))), ((int)(((byte)(78)))));
-            this.designer21.Location = new System.Drawing.Point(258, 58);
-            this.designer21.Size = new System.Drawing.Size(110, 70);
-            this.designer21.Name = "designer21";
-            this.designer10.Controls.Add(this.designer21);
-            this.designer22 = new System.Windows.Forms.Label();
-            this.designer22.AutoSize = false;
-            this.designer22.BackColor = System.Drawing.Color.Transparent;
-            this.designer22.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
-            this.designer22.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular);
-            this.designer22.Location = new System.Drawing.Point(10, 8);
-            this.designer22.Size = new System.Drawing.Size(50, 20);
-            this.designer22.Text = "GBP";
-            this.designer22.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer22.Name = "designer22";
-            this.designer21.Controls.Add(this.designer22);
-            this.designer23 = new System.Windows.Forms.Label();
-            this.designer23.AutoSize = false;
-            this.designer23.BackColor = System.Drawing.Color.Transparent;
-            this.designer23.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer23.Font = new System.Drawing.Font("Cascadia Mono", 7.5F, System.Drawing.FontStyle.Regular);
-            this.designer23.Location = new System.Drawing.Point(50, 8);
-            this.designer23.Size = new System.Drawing.Size(52, 20);
-            this.designer23.Text = "+0.00%";
-            this.designer23.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer23.Name = "designer23";
-            this.designer21.Controls.Add(this.designer23);
-            this.designer24 = new System.Windows.Forms.Label();
-            this.designer24.AutoSize = false;
-            this.designer24.BackColor = System.Drawing.Color.Transparent;
-            this.designer24.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer24.Font = new System.Drawing.Font("Cascadia Mono SemiBold", 10.5F, System.Drawing.FontStyle.Regular);
-            this.designer24.Location = new System.Drawing.Point(10, 34);
-            this.designer24.Size = new System.Drawing.Size(96, 26);
-            this.designer24.Text = "\u09F3 161.9191";
-            this.designer24.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer24.Name = "designer24";
-            this.designer21.Controls.Add(this.designer24);
-            this.designer25 = new System.Windows.Forms.Panel();
-            this.designer25.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(49)))), ((int)(((byte)(26)))), ((int)(((byte)(78)))));
-            this.designer25.Location = new System.Drawing.Point(378, 58);
-            this.designer25.Size = new System.Drawing.Size(110, 70);
-            this.designer25.Name = "designer25";
-            this.designer10.Controls.Add(this.designer25);
-            this.designer26 = new System.Windows.Forms.Label();
-            this.designer26.AutoSize = false;
-            this.designer26.BackColor = System.Drawing.Color.Transparent;
-            this.designer26.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
-            this.designer26.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular);
-            this.designer26.Location = new System.Drawing.Point(10, 8);
-            this.designer26.Size = new System.Drawing.Size(50, 20);
-            this.designer26.Text = "SAR";
-            this.designer26.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer26.Name = "designer26";
-            this.designer25.Controls.Add(this.designer26);
-            this.designer27 = new System.Windows.Forms.Label();
-            this.designer27.AutoSize = false;
-            this.designer27.BackColor = System.Drawing.Color.Transparent;
-            this.designer27.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer27.Font = new System.Drawing.Font("Cascadia Mono", 7.5F, System.Drawing.FontStyle.Regular);
-            this.designer27.Location = new System.Drawing.Point(50, 8);
-            this.designer27.Size = new System.Drawing.Size(52, 20);
-            this.designer27.Text = "+0.00%";
-            this.designer27.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer27.Name = "designer27";
-            this.designer25.Controls.Add(this.designer27);
-            this.designer28 = new System.Windows.Forms.Label();
-            this.designer28.AutoSize = false;
-            this.designer28.BackColor = System.Drawing.Color.Transparent;
-            this.designer28.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer28.Font = new System.Drawing.Font("Cascadia Mono SemiBold", 10.5F, System.Drawing.FontStyle.Regular);
-            this.designer28.Location = new System.Drawing.Point(10, 34);
-            this.designer28.Size = new System.Drawing.Size(96, 26);
-            this.designer28.Text = "\u09F3 33.2862";
-            this.designer28.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer28.Name = "designer28";
-            this.designer25.Controls.Add(this.designer28);
-            this.designer29 = new System.Windows.Forms.Panel();
-            this.designer29.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(49)))), ((int)(((byte)(26)))), ((int)(((byte)(78)))));
-            this.designer29.Location = new System.Drawing.Point(18, 138);
-            this.designer29.Size = new System.Drawing.Size(110, 70);
-            this.designer29.Name = "designer29";
-            this.designer10.Controls.Add(this.designer29);
-            this.designer30 = new System.Windows.Forms.Label();
-            this.designer30.AutoSize = false;
-            this.designer30.BackColor = System.Drawing.Color.Transparent;
-            this.designer30.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
-            this.designer30.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular);
-            this.designer30.Location = new System.Drawing.Point(10, 8);
-            this.designer30.Size = new System.Drawing.Size(50, 20);
-            this.designer30.Text = "AED";
-            this.designer30.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer30.Name = "designer30";
-            this.designer29.Controls.Add(this.designer30);
-            this.designer31 = new System.Windows.Forms.Label();
-            this.designer31.AutoSize = false;
-            this.designer31.BackColor = System.Drawing.Color.Transparent;
-            this.designer31.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer31.Font = new System.Drawing.Font("Cascadia Mono", 7.5F, System.Drawing.FontStyle.Regular);
-            this.designer31.Location = new System.Drawing.Point(50, 8);
-            this.designer31.Size = new System.Drawing.Size(52, 20);
-            this.designer31.Text = "+0.00%";
-            this.designer31.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer31.Name = "designer31";
-            this.designer29.Controls.Add(this.designer31);
-            this.designer32 = new System.Windows.Forms.Label();
-            this.designer32.AutoSize = false;
-            this.designer32.BackColor = System.Drawing.Color.Transparent;
-            this.designer32.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer32.Font = new System.Drawing.Font("Cascadia Mono SemiBold", 10.5F, System.Drawing.FontStyle.Regular);
-            this.designer32.Location = new System.Drawing.Point(10, 34);
-            this.designer32.Size = new System.Drawing.Size(96, 26);
-            this.designer32.Text = "\u09F3 33.9886";
-            this.designer32.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer32.Name = "designer32";
-            this.designer29.Controls.Add(this.designer32);
-            this.designer33 = new System.Windows.Forms.Panel();
-            this.designer33.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(49)))), ((int)(((byte)(26)))), ((int)(((byte)(78)))));
-            this.designer33.Location = new System.Drawing.Point(138, 138);
-            this.designer33.Size = new System.Drawing.Size(110, 70);
-            this.designer33.Name = "designer33";
-            this.designer10.Controls.Add(this.designer33);
-            this.designer34 = new System.Windows.Forms.Label();
-            this.designer34.AutoSize = false;
-            this.designer34.BackColor = System.Drawing.Color.Transparent;
-            this.designer34.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
-            this.designer34.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular);
-            this.designer34.Location = new System.Drawing.Point(10, 8);
-            this.designer34.Size = new System.Drawing.Size(50, 20);
-            this.designer34.Text = "INR";
-            this.designer34.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer34.Name = "designer34";
-            this.designer33.Controls.Add(this.designer34);
-            this.designer35 = new System.Windows.Forms.Label();
-            this.designer35.AutoSize = false;
-            this.designer35.BackColor = System.Drawing.Color.Transparent;
-            this.designer35.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer35.Font = new System.Drawing.Font("Cascadia Mono", 7.5F, System.Drawing.FontStyle.Regular);
-            this.designer35.Location = new System.Drawing.Point(50, 8);
-            this.designer35.Size = new System.Drawing.Size(52, 20);
-            this.designer35.Text = "+0.00%";
-            this.designer35.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer35.Name = "designer35";
-            this.designer33.Controls.Add(this.designer35);
-            this.designer36 = new System.Windows.Forms.Label();
-            this.designer36.AutoSize = false;
-            this.designer36.BackColor = System.Drawing.Color.Transparent;
-            this.designer36.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer36.Font = new System.Drawing.Font("Cascadia Mono SemiBold", 10.5F, System.Drawing.FontStyle.Regular);
-            this.designer36.Location = new System.Drawing.Point(10, 34);
-            this.designer36.Size = new System.Drawing.Size(96, 26);
-            this.designer36.Text = "\u09F3 1.3409";
-            this.designer36.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer36.Name = "designer36";
-            this.designer33.Controls.Add(this.designer36);
-            this.designer37 = new System.Windows.Forms.Panel();
-            this.designer37.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(49)))), ((int)(((byte)(26)))), ((int)(((byte)(78)))));
-            this.designer37.Location = new System.Drawing.Point(258, 138);
-            this.designer37.Size = new System.Drawing.Size(110, 70);
-            this.designer37.Name = "designer37";
-            this.designer10.Controls.Add(this.designer37);
-            this.designer38 = new System.Windows.Forms.Label();
-            this.designer38.AutoSize = false;
-            this.designer38.BackColor = System.Drawing.Color.Transparent;
-            this.designer38.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
-            this.designer38.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular);
-            this.designer38.Location = new System.Drawing.Point(10, 8);
-            this.designer38.Size = new System.Drawing.Size(50, 20);
-            this.designer38.Text = "MYR";
-            this.designer38.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer38.Name = "designer38";
-            this.designer37.Controls.Add(this.designer38);
-            this.designer39 = new System.Windows.Forms.Label();
-            this.designer39.AutoSize = false;
-            this.designer39.BackColor = System.Drawing.Color.Transparent;
-            this.designer39.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer39.Font = new System.Drawing.Font("Cascadia Mono", 7.5F, System.Drawing.FontStyle.Regular);
-            this.designer39.Location = new System.Drawing.Point(50, 8);
-            this.designer39.Size = new System.Drawing.Size(52, 20);
-            this.designer39.Text = "+0.00%";
-            this.designer39.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer39.Name = "designer39";
-            this.designer37.Controls.Add(this.designer39);
-            this.designer40 = new System.Windows.Forms.Label();
-            this.designer40.AutoSize = false;
-            this.designer40.BackColor = System.Drawing.Color.Transparent;
-            this.designer40.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer40.Font = new System.Drawing.Font("Cascadia Mono SemiBold", 10.5F, System.Drawing.FontStyle.Regular);
-            this.designer40.Location = new System.Drawing.Point(10, 34);
-            this.designer40.Size = new System.Drawing.Size(96, 26);
-            this.designer40.Text = "\u09F3 29.9487";
-            this.designer40.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer40.Name = "designer40";
-            this.designer37.Controls.Add(this.designer40);
-            this.designer41 = new System.Windows.Forms.Panel();
-            this.designer41.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(49)))), ((int)(((byte)(26)))), ((int)(((byte)(78)))));
-            this.designer41.Location = new System.Drawing.Point(378, 138);
-            this.designer41.Size = new System.Drawing.Size(110, 70);
-            this.designer41.Name = "designer41";
-            this.designer10.Controls.Add(this.designer41);
-            this.designer42 = new System.Windows.Forms.Label();
-            this.designer42.AutoSize = false;
-            this.designer42.BackColor = System.Drawing.Color.Transparent;
-            this.designer42.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
-            this.designer42.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular);
-            this.designer42.Location = new System.Drawing.Point(10, 8);
-            this.designer42.Size = new System.Drawing.Size(50, 20);
-            this.designer42.Text = "SGD";
-            this.designer42.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer42.Name = "designer42";
-            this.designer41.Controls.Add(this.designer42);
-            this.designer43 = new System.Windows.Forms.Label();
-            this.designer43.AutoSize = false;
-            this.designer43.BackColor = System.Drawing.Color.Transparent;
-            this.designer43.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer43.Font = new System.Drawing.Font("Cascadia Mono", 7.5F, System.Drawing.FontStyle.Regular);
-            this.designer43.Location = new System.Drawing.Point(50, 8);
-            this.designer43.Size = new System.Drawing.Size(52, 20);
-            this.designer43.Text = "+0.00%";
-            this.designer43.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer43.Name = "designer43";
-            this.designer41.Controls.Add(this.designer43);
-            this.designer44 = new System.Windows.Forms.Label();
-            this.designer44.AutoSize = false;
-            this.designer44.BackColor = System.Drawing.Color.Transparent;
-            this.designer44.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer44.Font = new System.Drawing.Font("Cascadia Mono SemiBold", 10.5F, System.Drawing.FontStyle.Regular);
-            this.designer44.Location = new System.Drawing.Point(10, 34);
-            this.designer44.Size = new System.Drawing.Size(96, 26);
-            this.designer44.Text = "\u09F3 96.4396";
-            this.designer44.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer44.Name = "designer44";
-            this.designer41.Controls.Add(this.designer44);
-            this.designer45 = new System.Windows.Forms.Label();
-            this.designer45.AutoSize = false;
-            this.designer45.BackColor = System.Drawing.Color.Transparent;
-            this.designer45.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(133)))), ((int)(((byte)(116)))), ((int)(((byte)(173)))));
-            this.designer45.Font = new System.Drawing.Font("Segoe UI Variable Text", 8.5F, System.Drawing.FontStyle.Regular);
-            this.designer45.Location = new System.Drawing.Point(56, 574);
-            this.designer45.Size = new System.Drawing.Size(508, 20);
-            this.designer45.Text = "60 currencies  \u00B7  Rates by open.er-api.com  \u00B7  Escrow-settled trades";
-            this.designer45.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer45.Name = "designer45";
-            this.designer1.Controls.Add(this.designer45);
-            this.designer46 = new System.Windows.Forms.Panel();
-            this.designer46.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(27)))), ((int)(((byte)(16)))), ((int)(((byte)(48)))));
-            this.designer46.Location = new System.Drawing.Point(620, 0);
-            this.designer46.Size = new System.Drawing.Size(560, 720);
-            this.designer46.Name = "designer46";
-            this.Controls.Add(this.designer46);
-            this.designer47 = new System.Windows.Forms.Panel();
-            this.designer47.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
-            this.designer47.Location = new System.Drawing.Point(65, 160);
-            this.designer47.Size = new System.Drawing.Size(430, 400);
-            this.designer47.Name = "designer47";
-            this.designer46.Controls.Add(this.designer47);
-            this.designer48 = new System.Windows.Forms.Label();
-            this.designer48.AutoSize = false;
-            this.designer48.BackColor = System.Drawing.Color.Transparent;
-            this.designer48.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.designer48.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 17F, System.Drawing.FontStyle.Regular);
-            this.designer48.Location = new System.Drawing.Point(32, 30);
-            this.designer48.Size = new System.Drawing.Size(360, 34);
-            this.designer48.Text = "Welcome back";
-            this.designer48.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer48.Name = "designer48";
-            this.designer47.Controls.Add(this.designer48);
-            this.designer49 = new System.Windows.Forms.Label();
-            this.designer49.AutoSize = false;
-            this.designer49.BackColor = System.Drawing.Color.Transparent;
-            this.designer49.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer49.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.25F, System.Drawing.FontStyle.Regular);
-            this.designer49.Location = new System.Drawing.Point(32, 68);
-            this.designer49.Size = new System.Drawing.Size(370, 40);
-            this.designer49.Text = "Sign in to trade, manage your wallets and track live rates.";
-            this.designer49.TextAlign = System.Drawing.ContentAlignment.TopLeft;
-            this.designer49.Name = "designer49";
-            this.designer47.Controls.Add(this.designer49);
-            this.designer50 = new System.Windows.Forms.Label();
-            this.designer50.AutoSize = false;
-            this.designer50.BackColor = System.Drawing.Color.Transparent;
-            this.designer50.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer50.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 8.75F, System.Drawing.FontStyle.Regular);
-            this.designer50.Location = new System.Drawing.Point(32, 118);
-            this.designer50.Size = new System.Drawing.Size(300, 20);
-            this.designer50.Text = "Username";
-            this.designer50.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer50.Name = "designer50";
-            this.designer47.Controls.Add(this.designer50);
-            this.designer51 = new System.Windows.Forms.Panel();
-            this.designer51.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(29)))), ((int)(((byte)(18)))), ((int)(((byte)(54)))));
-            this.designer51.Location = new System.Drawing.Point(32, 142);
-            this.designer51.Size = new System.Drawing.Size(366, 40);
-            this.designer51.Name = "designer51";
-            this.designer47.Controls.Add(this.designer51);
-            this.designer52 = new System.Windows.Forms.Label();
-            this.designer52.AutoSize = false;
-            this.designer52.BackColor = System.Drawing.Color.Transparent;
-            this.designer52.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer52.Font = new System.Drawing.Font("Segoe Fluent Icons", 10F, System.Drawing.FontStyle.Regular);
-            this.designer52.Location = new System.Drawing.Point(10, 0);
-            this.designer52.Size = new System.Drawing.Size(20, 40);
-            this.designer52.Text = "\uE77B";
-            this.designer52.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            this.designer52.Name = "designer52";
-            this.designer51.Controls.Add(this.designer52);
-            this.designer53 = new System.Windows.Forms.Label();
-            this.designer53.AutoSize = false;
-            this.designer53.BackColor = System.Drawing.Color.Transparent;
-            this.designer53.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(133)))), ((int)(((byte)(116)))), ((int)(((byte)(173)))));
-            this.designer53.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular);
-            this.designer53.Location = new System.Drawing.Point(36, 0);
-            this.designer53.Size = new System.Drawing.Size(318, 40);
-            this.designer53.Text = "Username";
-            this.designer53.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer53.Name = "designer53";
-            this.designer51.Controls.Add(this.designer53);
-            this.designer54 = new System.Windows.Forms.Label();
-            this.designer54.AutoSize = false;
-            this.designer54.BackColor = System.Drawing.Color.Transparent;
-            this.designer54.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer54.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 8.75F, System.Drawing.FontStyle.Regular);
-            this.designer54.Location = new System.Drawing.Point(32, 196);
-            this.designer54.Size = new System.Drawing.Size(300, 20);
-            this.designer54.Text = "Password";
-            this.designer54.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer54.Name = "designer54";
-            this.designer47.Controls.Add(this.designer54);
-            this.designer55 = new System.Windows.Forms.Panel();
-            this.designer55.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(29)))), ((int)(((byte)(18)))), ((int)(((byte)(54)))));
-            this.designer55.Location = new System.Drawing.Point(32, 220);
-            this.designer55.Size = new System.Drawing.Size(366, 40);
-            this.designer55.Name = "designer55";
-            this.designer47.Controls.Add(this.designer55);
-            this.designer56 = new System.Windows.Forms.Label();
-            this.designer56.AutoSize = false;
-            this.designer56.BackColor = System.Drawing.Color.Transparent;
-            this.designer56.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer56.Font = new System.Drawing.Font("Segoe Fluent Icons", 10F, System.Drawing.FontStyle.Regular);
-            this.designer56.Location = new System.Drawing.Point(10, 0);
-            this.designer56.Size = new System.Drawing.Size(20, 40);
-            this.designer56.Text = "\uE72E";
-            this.designer56.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            this.designer56.Name = "designer56";
-            this.designer55.Controls.Add(this.designer56);
-            this.designer57 = new System.Windows.Forms.Label();
-            this.designer57.AutoSize = false;
-            this.designer57.BackColor = System.Drawing.Color.Transparent;
-            this.designer57.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(133)))), ((int)(((byte)(116)))), ((int)(((byte)(173)))));
-            this.designer57.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular);
-            this.designer57.Location = new System.Drawing.Point(36, 0);
-            this.designer57.Size = new System.Drawing.Size(240, 40);
-            this.designer57.Text = "Password";
-            this.designer57.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer57.Name = "designer57";
-            this.designer55.Controls.Add(this.designer57);
-            this.designer58 = new System.Windows.Forms.Label();
-            this.designer58.AutoSize = false;
-            this.designer58.BackColor = System.Drawing.Color.Transparent;
-            this.designer58.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
-            this.designer58.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.25F, System.Drawing.FontStyle.Regular);
-            this.designer58.Location = new System.Drawing.Point(266, 0);
-            this.designer58.Size = new System.Drawing.Size(90, 40);
-            this.designer58.Text = "Show";
-            this.designer58.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.designer58.Name = "designer58";
-            this.designer55.Controls.Add(this.designer58);
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
+            this.pnlSignIn = new System.Windows.Forms.Panel();
+            this.pnlHero = new EdgeTrade.Controls.GradientPanel();
+            this.picLogo = new System.Windows.Forms.PictureBox();
+            this.lblBrand = new System.Windows.Forms.Label();
+            this.lblBrandTagline = new System.Windows.Forms.Label();
+            this.lblHeadline = new System.Windows.Forms.Label();
+            this.lblHeadline2 = new System.Windows.Forms.Label();
+            this.lblPitch = new System.Windows.Forms.Label();
+            this.pnlRates = new System.Windows.Forms.Panel();
+            this.lblRatesTitle = new System.Windows.Forms.Label();
+            this.lblRatesStatus = new System.Windows.Forms.Label();
+            this.dgvRates = new EdgeTrade.Controls.ThemedGrid();
+            this.colRateCode = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colRateName = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colRateValue = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.lblFooter = new System.Windows.Forms.Label();
+            this.pnlCard = new System.Windows.Forms.Panel();
+            this.lblWelcome = new System.Windows.Forms.Label();
+            this.lblWelcomeSub = new System.Windows.Forms.Label();
+            this.lblUsername = new System.Windows.Forms.Label();
+            this.txtUsername = new System.Windows.Forms.TextBox();
+            this.lblPassword = new System.Windows.Forms.Label();
+            this.txtPassword = new System.Windows.Forms.TextBox();
+            this.chkShowPassword = new System.Windows.Forms.CheckBox();
             this.btnSignIn = new System.Windows.Forms.Button();
+            this.lblError = new System.Windows.Forms.Label();
+            this.lblNewUser = new System.Windows.Forms.Label();
+            this.lnkCreateAccount = new System.Windows.Forms.LinkLabel();
+            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
+            dataGridViewCellStyle1.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 8.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            dataGridViewCellStyle1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            dataGridViewCellStyle1.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
+            dataGridViewCellStyle1.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
+            dataGridViewCellStyle1.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            dataGridViewCellStyle1.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
+            dataGridViewCellStyle2.Font = new System.Drawing.Font("Segoe UI Variable Text", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle2.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
+            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(48)))), ((int)(((byte)(32)))), ((int)(((byte)(90)))));
+            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle3.Format = "N4";
+            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
+            this.pnlSignIn.SuspendLayout();
+            this.pnlHero.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picLogo)).BeginInit();
+            this.pnlRates.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvRates)).BeginInit();
+            this.pnlCard.SuspendLayout();
+            this.SuspendLayout();
+            // 
+            // pnlSignIn
+            // 
+            this.pnlSignIn.Controls.Add(this.pnlCard);
+            this.pnlSignIn.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(27)))), ((int)(((byte)(16)))), ((int)(((byte)(48)))));
+            this.pnlSignIn.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlSignIn.Location = new System.Drawing.Point(600, 0);
+            this.pnlSignIn.Size = new System.Drawing.Size(500, 680);
+            this.pnlSignIn.Name = "pnlSignIn";
+            // 
+            // pnlHero
+            // 
+            this.pnlHero.Controls.Add(this.picLogo);
+            this.pnlHero.Controls.Add(this.lblBrand);
+            this.pnlHero.Controls.Add(this.lblBrandTagline);
+            this.pnlHero.Controls.Add(this.lblHeadline);
+            this.pnlHero.Controls.Add(this.lblHeadline2);
+            this.pnlHero.Controls.Add(this.lblPitch);
+            this.pnlHero.Controls.Add(this.pnlRates);
+            this.pnlHero.Controls.Add(this.lblFooter);
+            this.pnlHero.Angle = 60F;
+            this.pnlHero.Dock = System.Windows.Forms.DockStyle.Left;
+            this.pnlHero.EndColor = System.Drawing.Color.FromArgb(((int)(((byte)(21)))), ((int)(((byte)(12)))), ((int)(((byte)(39)))));
+            this.pnlHero.Location = new System.Drawing.Point(0, 0);
+            this.pnlHero.ShowGlow = true;
+            this.pnlHero.Size = new System.Drawing.Size(600, 680);
+            this.pnlHero.StartColor = System.Drawing.Color.FromArgb(((int)(((byte)(43)))), ((int)(((byte)(14)))), ((int)(((byte)(70)))));
+            this.pnlHero.Name = "pnlHero";
+            // 
+            // picLogo
+            // 
+            this.picLogo.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(246)))), ((int)(((byte)(238)))), ((int)(((byte)(255)))));
+            this.picLogo.Image = global::EdgeTrade.Properties.Resources.Logo;
+            this.picLogo.Location = new System.Drawing.Point(48, 44);
+            this.picLogo.Padding = new System.Windows.Forms.Padding(4);
+            this.picLogo.Size = new System.Drawing.Size(64, 64);
+            this.picLogo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.picLogo.TabStop = false;
+            this.picLogo.Name = "picLogo";
+            // 
+            // lblBrand
+            // 
+            this.lblBrand.AutoSize = true;
+            this.lblBrand.BackColor = System.Drawing.Color.Transparent;
+            this.lblBrand.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 20F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblBrand.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.lblBrand.Location = new System.Drawing.Point(124, 46);
+            this.lblBrand.Text = "EdgeTrade";
+            this.lblBrand.Name = "lblBrand";
+            // 
+            // lblBrandTagline
+            // 
+            this.lblBrandTagline.AutoSize = true;
+            this.lblBrandTagline.BackColor = System.Drawing.Color.Transparent;
+            this.lblBrandTagline.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblBrandTagline.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
+            this.lblBrandTagline.Location = new System.Drawing.Point(127, 84);
+            this.lblBrandTagline.Text = "P2P multi-currency escrow exchange";
+            this.lblBrandTagline.Name = "lblBrandTagline";
+            // 
+            // lblHeadline
+            // 
+            this.lblHeadline.AutoSize = true;
+            this.lblHeadline.BackColor = System.Drawing.Color.Transparent;
+            this.lblHeadline.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 21F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblHeadline.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.lblHeadline.Location = new System.Drawing.Point(44, 146);
+            this.lblHeadline.Text = "Trade global currencies directly,";
+            this.lblHeadline.Name = "lblHeadline";
+            // 
+            // lblHeadline2
+            // 
+            this.lblHeadline2.AutoSize = true;
+            this.lblHeadline2.BackColor = System.Drawing.Color.Transparent;
+            this.lblHeadline2.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 21F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblHeadline2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
+            this.lblHeadline2.Location = new System.Drawing.Point(44, 186);
+            this.lblHeadline2.Text = "with escrow protection.";
+            this.lblHeadline2.Name = "lblHeadline2";
+            // 
+            // lblPitch
+            // 
+            this.lblPitch.BackColor = System.Drawing.Color.Transparent;
+            this.lblPitch.Font = new System.Drawing.Font("Segoe UI Variable Text", 10.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblPitch.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            this.lblPitch.Location = new System.Drawing.Point(48, 240);
+            this.lblPitch.Size = new System.Drawing.Size(510, 50);
+            this.lblPitch.Text = "Set your own exchange rates within ±5% of the live interbank rate. Your money is held safely in escrow until every trade is confirmed and approved.";
+            this.lblPitch.Name = "lblPitch";
+            // 
+            // pnlRates
+            // 
+            this.pnlRates.Controls.Add(this.lblRatesTitle);
+            this.pnlRates.Controls.Add(this.lblRatesStatus);
+            this.pnlRates.Controls.Add(this.dgvRates);
+            this.pnlRates.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
+            this.pnlRates.Location = new System.Drawing.Point(48, 306);
+            this.pnlRates.Size = new System.Drawing.Size(504, 300);
+            this.pnlRates.Name = "pnlRates";
+            // 
+            // lblRatesTitle
+            // 
+            this.lblRatesTitle.AutoSize = true;
+            this.lblRatesTitle.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 10.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblRatesTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.lblRatesTitle.Location = new System.Drawing.Point(16, 14);
+            this.lblRatesTitle.Text = "Live reference rates (BDT)";
+            this.lblRatesTitle.Name = "lblRatesTitle";
+            // 
+            // lblRatesStatus
+            // 
+            this.lblRatesStatus.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblRatesStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(52)))), ((int)(((byte)(224)))), ((int)(((byte)(161)))));
+            this.lblRatesStatus.Location = new System.Drawing.Point(288, 16);
+            this.lblRatesStatus.Size = new System.Drawing.Size(200, 18);
+            this.lblRatesStatus.Text = "Loading...";
+            this.lblRatesStatus.TextAlign = System.Drawing.ContentAlignment.TopRight;
+            this.lblRatesStatus.Name = "lblRatesStatus";
+            // 
+            // dgvRates
+            // 
+            this.dgvRates.AllowUserToAddRows = false;
+            this.dgvRates.AllowUserToDeleteRows = false;
+            this.dgvRates.AllowUserToResizeRows = false;
+            this.dgvRates.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left));
+            this.dgvRates.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvRates.BackgroundColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
+            this.dgvRates.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.dgvRates.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
+            this.dgvRates.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
+            this.dgvRates.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            this.dgvRates.ColumnHeadersHeight = 30;
+            this.dgvRates.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            this.dgvRates.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+                this.colRateCode,
+                this.colRateName,
+                this.colRateValue});
+            this.dgvRates.DefaultCellStyle = dataGridViewCellStyle2;
+            this.dgvRates.EnableHeadersVisualStyles = false;
+            this.dgvRates.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(44)))), ((int)(((byte)(104)))));
+            this.dgvRates.Location = new System.Drawing.Point(16, 46);
+            this.dgvRates.MultiSelect = false;
+            this.dgvRates.ReadOnly = true;
+            this.dgvRates.RowHeadersVisible = false;
+            this.dgvRates.RowTemplate.Height = 26;
+            this.dgvRates.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.dgvRates.Size = new System.Drawing.Size(472, 240);
+            this.dgvRates.TabIndex = 0;
+            this.dgvRates.Name = "dgvRates";
+            // 
+            // colRateCode
+            // 
+            this.colRateCode.DataPropertyName = "CurrencyCode";
+            this.colRateCode.FillWeight = 60F;
+            this.colRateCode.HeaderText = "CURRENCY";
+            this.colRateCode.Name = "colRateCode";
+            this.colRateCode.ReadOnly = true;
+            // 
+            // colRateName
+            // 
+            this.colRateName.DataPropertyName = "CurrencyName";
+            this.colRateName.FillWeight = 120F;
+            this.colRateName.HeaderText = "NAME";
+            this.colRateName.Name = "colRateName";
+            this.colRateName.ReadOnly = true;
+            // 
+            // colRateValue
+            // 
+            this.colRateValue.DataPropertyName = "RateToBdt";
+            this.colRateValue.DefaultCellStyle = dataGridViewCellStyle3;
+            this.colRateValue.FillWeight = 80F;
+            this.colRateValue.HeaderText = "1 UNIT IN BDT";
+            this.colRateValue.Name = "colRateValue";
+            this.colRateValue.ReadOnly = true;
+            // 
+            // lblFooter
+            // 
+            this.lblFooter.AutoSize = true;
+            this.lblFooter.BackColor = System.Drawing.Color.Transparent;
+            this.lblFooter.Font = new System.Drawing.Font("Segoe UI Variable Text", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblFooter.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            this.lblFooter.Location = new System.Drawing.Point(48, 622);
+            this.lblFooter.Text = "8 currencies  ·  Rates by open.er-api.com  ·  Escrow-settled trades";
+            this.lblFooter.Name = "lblFooter";
+            // 
+            // pnlCard
+            // 
+            this.pnlCard.Controls.Add(this.lblWelcome);
+            this.pnlCard.Controls.Add(this.lblWelcomeSub);
+            this.pnlCard.Controls.Add(this.lblUsername);
+            this.pnlCard.Controls.Add(this.txtUsername);
+            this.pnlCard.Controls.Add(this.lblPassword);
+            this.pnlCard.Controls.Add(this.txtPassword);
+            this.pnlCard.Controls.Add(this.chkShowPassword);
+            this.pnlCard.Controls.Add(this.btnSignIn);
+            this.pnlCard.Controls.Add(this.lblError);
+            this.pnlCard.Controls.Add(this.lblNewUser);
+            this.pnlCard.Controls.Add(this.lnkCreateAccount);
+            this.pnlCard.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
+            this.pnlCard.Location = new System.Drawing.Point(50, 120);
+            this.pnlCard.Size = new System.Drawing.Size(400, 430);
+            this.pnlCard.Name = "pnlCard";
+            // 
+            // lblWelcome
+            // 
+            this.lblWelcome.AutoSize = true;
+            this.lblWelcome.Font = new System.Drawing.Font("Segoe UI Variable Display Semib", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblWelcome.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.lblWelcome.Location = new System.Drawing.Point(30, 28);
+            this.lblWelcome.Text = "Welcome back";
+            this.lblWelcome.Name = "lblWelcome";
+            // 
+            // lblWelcomeSub
+            // 
+            this.lblWelcomeSub.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblWelcomeSub.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            this.lblWelcomeSub.Location = new System.Drawing.Point(32, 72);
+            this.lblWelcomeSub.Size = new System.Drawing.Size(340, 40);
+            this.lblWelcomeSub.Text = "Sign in to trade, manage your wallets and track live rates.";
+            this.lblWelcomeSub.Name = "lblWelcomeSub";
+            // 
+            // lblUsername
+            // 
+            this.lblUsername.AutoSize = true;
+            this.lblUsername.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblUsername.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.lblUsername.Location = new System.Drawing.Point(32, 124);
+            this.lblUsername.Text = "Username";
+            this.lblUsername.Name = "lblUsername";
+            // 
+            // txtUsername
+            // 
+            this.txtUsername.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(29)))), ((int)(((byte)(18)))), ((int)(((byte)(54)))));
+            this.txtUsername.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.txtUsername.Font = new System.Drawing.Font("Segoe UI Variable Text", 11F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtUsername.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.txtUsername.Location = new System.Drawing.Point(32, 146);
+            this.txtUsername.Size = new System.Drawing.Size(336, 27);
+            this.txtUsername.TabIndex = 1;
+            this.txtUsername.Name = "txtUsername";
+            // 
+            // lblPassword
+            // 
+            this.lblPassword.AutoSize = true;
+            this.lblPassword.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblPassword.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.lblPassword.Location = new System.Drawing.Point(32, 190);
+            this.lblPassword.Text = "Password";
+            this.lblPassword.Name = "lblPassword";
+            // 
+            // txtPassword
+            // 
+            this.txtPassword.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(29)))), ((int)(((byte)(18)))), ((int)(((byte)(54)))));
+            this.txtPassword.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.txtPassword.Font = new System.Drawing.Font("Segoe UI Variable Text", 11F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtPassword.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.txtPassword.Location = new System.Drawing.Point(32, 212);
+            this.txtPassword.Size = new System.Drawing.Size(336, 27);
+            this.txtPassword.TabIndex = 2;
+            this.txtPassword.UseSystemPasswordChar = true;
+            this.txtPassword.Name = "txtPassword";
+            // 
+            // chkShowPassword
+            // 
+            this.chkShowPassword.AutoSize = true;
+            this.chkShowPassword.Font = new System.Drawing.Font("Segoe UI Variable Text", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.chkShowPassword.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            this.chkShowPassword.Location = new System.Drawing.Point(32, 248);
+            this.chkShowPassword.TabIndex = 3;
+            this.chkShowPassword.Text = "Show password";
+            this.chkShowPassword.UseVisualStyleBackColor = true;
+            this.chkShowPassword.Name = "chkShowPassword";
+            this.chkShowPassword.CheckedChanged += new System.EventHandler(this.chkShowPassword_CheckedChanged);
+            // 
+            // btnSignIn
+            // 
             this.btnSignIn.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
+            this.btnSignIn.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnSignIn.FlatAppearance.BorderSize = 0;
+            this.btnSignIn.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(212)))), ((int)(((byte)(120)))), ((int)(((byte)(255)))));
             this.btnSignIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSignIn.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 11F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnSignIn.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(26)))), ((int)(((byte)(11)))), ((int)(((byte)(46)))));
-            this.btnSignIn.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.5F, System.Drawing.FontStyle.Regular);
-            this.btnSignIn.Location = new System.Drawing.Point(32, 280);
-            this.btnSignIn.Size = new System.Drawing.Size(366, 44);
+            this.btnSignIn.Location = new System.Drawing.Point(32, 284);
+            this.btnSignIn.Size = new System.Drawing.Size(336, 46);
+            this.btnSignIn.TabIndex = 4;
             this.btnSignIn.Text = "Sign in";
             this.btnSignIn.UseVisualStyleBackColor = false;
             this.btnSignIn.Name = "btnSignIn";
             this.btnSignIn.Click += new System.EventHandler(this.btnSignIn_Click);
-            this.designer47.Controls.Add(this.btnSignIn);
-            this.designer60 = new System.Windows.Forms.Panel();
-            this.designer60.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(36)))), ((int)(((byte)(79)))));
-            this.designer60.Location = new System.Drawing.Point(32, 340);
-            this.designer60.Size = new System.Drawing.Size(366, 1);
-            this.designer60.Name = "designer60";
-            this.designer47.Controls.Add(this.designer60);
-            this.designer61 = new System.Windows.Forms.Label();
-            this.designer61.AutoSize = false;
-            this.designer61.BackColor = System.Drawing.Color.Transparent;
-            this.designer61.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.designer61.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.25F, System.Drawing.FontStyle.Regular);
-            this.designer61.Location = new System.Drawing.Point(32, 352);
-            this.designer61.Size = new System.Drawing.Size(200, 30);
-            this.designer61.Text = "New to EdgeTrade?";
-            this.designer61.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.designer61.Name = "designer61";
-            this.designer47.Controls.Add(this.designer61);
-            this.lnkCreateAccount = new System.Windows.Forms.Label();
-            this.lnkCreateAccount.AutoSize = false;
-            this.lnkCreateAccount.BackColor = System.Drawing.Color.Transparent;
-            this.lnkCreateAccount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
-            this.lnkCreateAccount.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.5F, System.Drawing.FontStyle.Regular);
-            this.lnkCreateAccount.Location = new System.Drawing.Point(248, 352);
-            this.lnkCreateAccount.Size = new System.Drawing.Size(150, 30);
+            // 
+            // lblError
+            // 
+            this.lblError.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblError.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(107)))), ((int)(((byte)(147)))));
+            this.lblError.Location = new System.Drawing.Point(32, 338);
+            this.lblError.Size = new System.Drawing.Size(336, 36);
+            this.lblError.Text = "";
+            this.lblError.Name = "lblError";
+            // 
+            // lblNewUser
+            // 
+            this.lblNewUser.AutoSize = true;
+            this.lblNewUser.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblNewUser.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            this.lblNewUser.Location = new System.Drawing.Point(32, 384);
+            this.lblNewUser.Text = "New to EdgeTrade?";
+            this.lblNewUser.Name = "lblNewUser";
+            // 
+            // lnkCreateAccount
+            // 
+            this.lnkCreateAccount.ActiveLinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(191)))), ((int)(((byte)(255)))));
+            this.lnkCreateAccount.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lnkCreateAccount.LinkBehavior = System.Windows.Forms.LinkBehavior.HoverUnderline;
+            this.lnkCreateAccount.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
+            this.lnkCreateAccount.Location = new System.Drawing.Point(210, 384);
+            this.lnkCreateAccount.Size = new System.Drawing.Size(158, 20);
+            this.lnkCreateAccount.TabIndex = 5;
+            this.lnkCreateAccount.TabStop = true;
             this.lnkCreateAccount.Text = "Create an account";
-            this.lnkCreateAccount.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.lnkCreateAccount.TextAlign = System.Drawing.ContentAlignment.TopRight;
             this.lnkCreateAccount.Name = "lnkCreateAccount";
-            this.lnkCreateAccount.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.lnkCreateAccount.Click += new System.EventHandler(this.lnkCreateAccount_Click);
-            this.designer47.Controls.Add(this.lnkCreateAccount);
-            //
+            this.lnkCreateAccount.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkCreateAccount_LinkClicked);
+            // 
             // LoginForm
-            //
+            // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(1180, 720);
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(27)))), ((int)(((byte)(16)))), ((int)(((byte)(48)))));
+            this.AcceptButton = this.btnSignIn;
+            this.ClientSize = new System.Drawing.Size(1100, 680);
+            this.Controls.Add(this.pnlSignIn);
+            this.Controls.Add(this.pnlHero);
+            this.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
+            this.Icon = global::EdgeTrade.Properties.Resources.AppIcon;
+            this.MaximizeBox = false;
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            this.Text = "EdgeTrade - Sign in";
             this.Name = "LoginForm";
+            this.Load += new System.EventHandler(this.LoginForm_Load);
+            ((System.ComponentModel.ISupportInitialize)(this.picLogo)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvRates)).EndInit();
+            this.pnlSignIn.ResumeLayout(false);
+            this.pnlSignIn.PerformLayout();
+            this.pnlHero.ResumeLayout(false);
+            this.pnlHero.PerformLayout();
+            this.pnlRates.ResumeLayout(false);
+            this.pnlRates.PerformLayout();
+            this.pnlCard.ResumeLayout(false);
+            this.pnlCard.PerformLayout();
             this.ResumeLayout(false);
+            this.PerformLayout();
         }
 
         #endregion
 
-        private System.Windows.Forms.Panel designer1;
-        private System.Windows.Forms.Panel designer2;
-        private System.Windows.Forms.Label designer3;
-        private System.Windows.Forms.Label designer4;
-        private System.Windows.Forms.Label designer5;
-        private System.Windows.Forms.Label designer6;
-        private System.Windows.Forms.Label designer7;
-        private System.Windows.Forms.Label designer8;
-        private System.Windows.Forms.Label designer9;
-        private System.Windows.Forms.Panel designer10;
-        private System.Windows.Forms.Label designer11;
-        private System.Windows.Forms.Label designer12;
-        private System.Windows.Forms.Panel designer13;
-        private System.Windows.Forms.Label designer14;
-        private System.Windows.Forms.Label designer15;
-        private System.Windows.Forms.Label designer16;
-        private System.Windows.Forms.Panel designer17;
-        private System.Windows.Forms.Label designer18;
-        private System.Windows.Forms.Label designer19;
-        private System.Windows.Forms.Label designer20;
-        private System.Windows.Forms.Panel designer21;
-        private System.Windows.Forms.Label designer22;
-        private System.Windows.Forms.Label designer23;
-        private System.Windows.Forms.Label designer24;
-        private System.Windows.Forms.Panel designer25;
-        private System.Windows.Forms.Label designer26;
-        private System.Windows.Forms.Label designer27;
-        private System.Windows.Forms.Label designer28;
-        private System.Windows.Forms.Panel designer29;
-        private System.Windows.Forms.Label designer30;
-        private System.Windows.Forms.Label designer31;
-        private System.Windows.Forms.Label designer32;
-        private System.Windows.Forms.Panel designer33;
-        private System.Windows.Forms.Label designer34;
-        private System.Windows.Forms.Label designer35;
-        private System.Windows.Forms.Label designer36;
-        private System.Windows.Forms.Panel designer37;
-        private System.Windows.Forms.Label designer38;
-        private System.Windows.Forms.Label designer39;
-        private System.Windows.Forms.Label designer40;
-        private System.Windows.Forms.Panel designer41;
-        private System.Windows.Forms.Label designer42;
-        private System.Windows.Forms.Label designer43;
-        private System.Windows.Forms.Label designer44;
-        private System.Windows.Forms.Label designer45;
-        private System.Windows.Forms.Panel designer46;
-        private System.Windows.Forms.Panel designer47;
-        private System.Windows.Forms.Label designer48;
-        private System.Windows.Forms.Label designer49;
-        private System.Windows.Forms.Label designer50;
-        private System.Windows.Forms.Panel designer51;
-        private System.Windows.Forms.Label designer52;
-        private System.Windows.Forms.Label designer53;
-        private System.Windows.Forms.Label designer54;
-        private System.Windows.Forms.Panel designer55;
-        private System.Windows.Forms.Label designer56;
-        private System.Windows.Forms.Label designer57;
-        private System.Windows.Forms.Label designer58;
+        private System.Windows.Forms.Panel pnlSignIn;
+        private EdgeTrade.Controls.GradientPanel pnlHero;
+        private System.Windows.Forms.PictureBox picLogo;
+        private System.Windows.Forms.Label lblBrand;
+        private System.Windows.Forms.Label lblBrandTagline;
+        private System.Windows.Forms.Label lblHeadline;
+        private System.Windows.Forms.Label lblHeadline2;
+        private System.Windows.Forms.Label lblPitch;
+        private System.Windows.Forms.Panel pnlRates;
+        private System.Windows.Forms.Label lblRatesTitle;
+        private System.Windows.Forms.Label lblRatesStatus;
+        private EdgeTrade.Controls.ThemedGrid dgvRates;
+        private System.Windows.Forms.Label lblFooter;
+        private System.Windows.Forms.Panel pnlCard;
+        private System.Windows.Forms.Label lblWelcome;
+        private System.Windows.Forms.Label lblWelcomeSub;
+        private System.Windows.Forms.Label lblUsername;
+        private System.Windows.Forms.TextBox txtUsername;
+        private System.Windows.Forms.Label lblPassword;
+        private System.Windows.Forms.TextBox txtPassword;
+        private System.Windows.Forms.CheckBox chkShowPassword;
         private System.Windows.Forms.Button btnSignIn;
-        private System.Windows.Forms.Panel designer60;
-        private System.Windows.Forms.Label designer61;
-        private System.Windows.Forms.Label lnkCreateAccount;
+        private System.Windows.Forms.Label lblError;
+        private System.Windows.Forms.Label lblNewUser;
+        private System.Windows.Forms.LinkLabel lnkCreateAccount;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colRateCode;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colRateName;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colRateValue;
     }
 }

@@ -1,136 +1,59 @@
-using System;
+using System.Data;
 using System.Windows.Forms;
 
 namespace EdgeTrade.Models
 {
     /// <summary>
-    /// Base class for every EdgeTrade account. Each subclass decides which
-    /// dashboard it opens through the polymorphic <see cref="CreateDashboard"/>.
+    /// ABSTRACT base class for everyone who can sign in.
+    /// Trader and Admin INHERIT from it, and each one decides which main window
+    /// to open (POLYMORPHISM through the abstract CreateDashboard method).
     /// </summary>
     public abstract class User
     {
-        public const string RoleAdmin = "Admin";
-        public const string RoleTrader = "Trader";
-
-        public const string StatusActive = "Active";
-        public const string StatusPending = "Pending";
-        public const string StatusSuspended = "Suspended";
-
-        public const string DefaultBaseCurrency = "BDT";
-
-        private readonly int _userId;
-        private readonly string _username;
-        private readonly DateTime _createdAt;
-
-        protected User(int userId, string fullName, string username, string email, string phone,
-                       string status, string baseCurrency, DateTime createdAt)
-        {
-            if (string.IsNullOrWhiteSpace(username))
-            {
-                throw new ArgumentException("Username is required.", "username");
-            }
-
-            _userId = userId;
-            _username = username.Trim();
-            _createdAt = createdAt;
-
-            FullName = fullName;
-            Email = email;
-            Phone = phone;
-            Status = string.IsNullOrWhiteSpace(status) ? StatusActive : status;
-            BaseCurrency = NormalizeCurrency(baseCurrency);
-        }
-
-        public int UserId
-        {
-            get { return _userId; }
-        }
-
-        public string Username
-        {
-            get { return _username; }
-        }
-
-        public DateTime CreatedAt
-        {
-            get { return _createdAt; }
-        }
-
+        // ENCAPSULATION: other classes can read these, but only this class can change them.//brivo
+        public int UserId { get; private set; }
         public string FullName { get; private set; }
-
+        public string Username { get; private set; }
         public string Email { get; private set; }
-
-        public string Phone { get; private set; }
-
         public string Status { get; private set; }
-
-        /// <summary>Marketplace pricing (quote) currency chosen by the user.</summary>
         public string BaseCurrency { get; private set; }
 
+        protected User(int userId, string fullName, string username, string email, string status, string baseCurrency)
+        {
+            UserId = userId;
+            FullName = fullName;
+            Username = username;
+            Email = email;
+            Status = status;
+            BaseCurrency = baseCurrency;
+        }
+
+        /// <summary>"Trader" or "Admin". Each child class answers differently.</summary>
         public abstract string Role { get; }
 
-        public bool IsActive
-        {
-            get { return Status == StatusActive; }
-        }
-
-        public bool IsAdmin
-        {
-            get { return Role == RoleAdmin; }
-        }
-
-        /// <summary>Polymorphic factory for the user's main window.</summary>
+        /// <summary>Opens the right main window for this kind of user.</summary>
         public abstract Form CreateDashboard();
 
-        public void UpdatePreferences(string fullName, string email, string phone, string baseCurrency)
+        public void ChangeBaseCurrency(string currency)
         {
-            FullName = fullName;
-            Email = email;
-            Phone = phone;
-            BaseCurrency = NormalizeCurrency(baseCurrency);
+            BaseCurrency = currency;
         }
 
-        public void ChangeBaseCurrency(string baseCurrency)
+        /// <summary>Builds a Trader or an Admin from a row of dbo.Users.</summary>
+        public static User FromRow(DataRow row)
         {
-            BaseCurrency = NormalizeCurrency(baseCurrency);
-        }
+            int id = (int)row["UserId"];
+            string fullName = (string)row["FullName"];
+            string username = (string)row["Username"];
+            string email = (string)row["Email"];
+            string status = (string)row["Status"];
+            string baseCurrency = (string)row["BaseCurrency"];
 
-        public void ChangeStatus(string status)
-        {
-            if (status != StatusActive && status != StatusPending && status != StatusSuspended)
+            if ((string)row["Role"] == "Admin")
             {
-                throw new ArgumentException("Unknown user status: " + status, "status");
+                return new Admin(id, fullName, username, email, status, baseCurrency);
             }
-            Status = status;
-        }
-
-        public override string ToString()
-        {
-            return FullName + " (@" + Username + ")";
-        }
-
-        /// <summary>Builds the right subclass for a database role value.</summary>
-        public static User Create(int userId, string fullName, string username, string email, string phone,
-                                  string role, string status, string baseCurrency, DateTime createdAt)
-        {
-            if (string.Equals(role, RoleAdmin, StringComparison.OrdinalIgnoreCase))
-            {
-                return new Admin(userId, fullName, username, email, phone, status, baseCurrency, createdAt);
-            }
-            if (string.Equals(role, RoleTrader, StringComparison.OrdinalIgnoreCase))
-            {
-                return new Trader(userId, fullName, username, email, phone, status, baseCurrency, createdAt);
-            }
-            throw new ArgumentException("Unknown user role: " + role, "role");
-        }
-
-        private static string NormalizeCurrency(string currency)
-        {
-            if (string.IsNullOrWhiteSpace(currency))
-            {
-                return DefaultBaseCurrency;
-            }
-            return currency.Trim().ToUpperInvariant();
+            return new Trader(id, fullName, username, email, status, baseCurrency);
         }
     }
 }

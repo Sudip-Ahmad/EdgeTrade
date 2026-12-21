@@ -4,7 +4,7 @@
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{D43B0F7C-C8AB-4BAC-A795-C25809F86008}</ProjectGuid>
+    <ProjectGuid>{316FF08C-3E70-4E1E-962B-58FC3CA2264A}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <RootNamespace>EdgeTrade</RootNamespace>
     <AssemblyName>EdgeTrade</AssemblyName>
@@ -13,9 +13,8 @@
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
-  </PropertyGroup>
-  <PropertyGroup>
     <ApplicationIcon>Assets\EdgeTrade.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -37,85 +36,70 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="System">
-      <HintPath>..\..\..\..\..\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\System.dll</HintPath>
-    </Reference>
+    <Reference Include="System" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
-    <Reference Include="System.Xml.Linq" />
-    <Reference Include="System.Data.DataSetExtensions" />
-    <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Data" />
-    <Reference Include="System.Deployment" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Windows.Forms.DataVisualization" />
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Controls\ChipStrip.cs">
+    <Compile Include="Controls\GradientPanel.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Controls\FlatButton.cs">
+    <Compile Include="Controls\MenuButton.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Controls\Inputs.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Controls\Layout.cs" />
-    <Compile Include="Controls\RoundedPanel.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Controls\ThemedGrid.cs" />
-    <Compile Include="Controls\Toaster.cs" />
-    <Compile Include="Controls\Ui.cs" />
-    <Compile Include="Controls\Visuals.cs">
+    <Compile Include="Controls\ThemedGrid.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Data\AdminRepository.cs" />
-    <Compile Include="Data\AuditRepository.cs" />
-    <Compile Include="Data\DbHelper.cs" />
-    <Compile Include="Data\MarketOrderRepository.cs" />
+    <Compile Include="Data\CurrencyRepository.cs" />
+    <Compile Include="Data\Db.cs" />
+    <Compile Include="Data\OrderRepository.cs" />
     <Compile Include="Data\RateHistoryRepository.cs" />
     <Compile Include="Data\TradeRepository.cs" />
     <Compile Include="Data\UserRepository.cs" />
     <Compile Include="Data\WalletRepository.cs" />
-    <Compile Include="Form1.cs">
+    <Compile Include="Forms\AdminForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form1.Designer.cs">
-      <DependentUpon>Form1.cs</DependentUpon>
+    <Compile Include="Forms\AdminForm.Designer.cs">
+      <DependentUpon>AdminForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\AddCurrencyModal.cs">
+    <Compile Include="Forms\AnalyticsPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\AnalyticsPage.Designer.cs">
+      <DependentUpon>AnalyticsPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\ApprovalsPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\ApprovalsPage.Designer.cs">
+      <DependentUpon>ApprovalsPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\DashboardPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\DashboardPage.Designer.cs">
+      <DependentUpon>DashboardPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\DepositForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\AddCurrencyModal.Designer.cs">
-      <DependentUpon>AddCurrencyModal.cs</DependentUpon>
+    <Compile Include="Forms\DepositForm.Designer.cs">
+      <DependentUpon>DepositForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\AdminShellForm.cs">
-      <SubType>Form</SubType>
+    <Compile Include="Forms\HistoryPage.cs">
+      <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Forms\AdminShellForm.Designer.cs">
-      <DependentUpon>AdminShellForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\BuyFromSellerModal.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\BuyFromSellerModal.Designer.cs">
-      <DependentUpon>BuyFromSellerModal.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\ConfirmModal.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\ConfirmModal.Designer.cs">
-      <DependentUpon>ConfirmModal.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\DepositRequestModal.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\DepositRequestModal.Designer.cs">
-      <DependentUpon>DepositRequestModal.cs</DependentUpon>
+    <Compile Include="Forms\HistoryPage.Designer.cs">
+      <DependentUpon>HistoryPage.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\LoginForm.cs">
       <SubType>Form</SubType>
@@ -123,23 +107,29 @@
     <Compile Include="Forms\LoginForm.Designer.cs">
       <DependentUpon>LoginForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\ModalBase.cs">
+    <Compile Include="Forms\MarketplacePage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\MarketplacePage.Designer.cs">
+      <DependentUpon>MarketplacePage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\MarketSettingsPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\MarketSettingsPage.Designer.cs">
+      <DependentUpon>MarketSettingsPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\MyOrdersPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\MyOrdersPage.Designer.cs">
+      <DependentUpon>MyOrdersPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\PostAdForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\ModalBase.Designer.cs">
-      <DependentUpon>ModalBase.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\PostAdModal.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\PostAdModal.Designer.cs">
-      <DependentUpon>PostAdModal.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\ReceiptModal.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\ReceiptModal.Designer.cs">
-      <DependentUpon>ReceiptModal.cs</DependentUpon>
+    <Compile Include="Forms\PostAdForm.Designer.cs">
+      <DependentUpon>PostAdForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\RegisterForm.cs">
       <SubType>Form</SubType>
@@ -147,17 +137,11 @@
     <Compile Include="Forms\RegisterForm.Designer.cs">
       <DependentUpon>RegisterForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\SellToBuyerModal.cs">
-      <SubType>Form</SubType>
+    <Compile Include="Forms\SettingsPage.cs">
+      <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Forms\SellToBuyerModal.Designer.cs">
-      <DependentUpon>SellToBuyerModal.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\ShellFormBase.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\ShellFormBase.Designer.cs">
-      <DependentUpon>ShellFormBase.cs</DependentUpon>
+    <Compile Include="Forms\SettingsPage.Designer.cs">
+      <DependentUpon>SettingsPage.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\SplashForm.cs">
       <SubType>Form</SubType>
@@ -165,159 +149,77 @@
     <Compile Include="Forms\SplashForm.Designer.cs">
       <DependentUpon>SplashForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\TakeOrderModalBase.cs">
+    <Compile Include="Forms\TakeAdForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\TakeOrderModalBase.Designer.cs">
-      <DependentUpon>TakeOrderModalBase.cs</DependentUpon>
+    <Compile Include="Forms\TakeAdForm.Designer.cs">
+      <DependentUpon>TakeAdForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\TargetOrderModal.cs">
+    <Compile Include="Forms\TraderForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\TargetOrderModal.Designer.cs">
-      <DependentUpon>TargetOrderModal.cs</DependentUpon>
+    <Compile Include="Forms\TraderForm.Designer.cs">
+      <DependentUpon>TraderForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\TraderShellForm.cs">
+    <Compile Include="Forms\UsersPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\UsersPage.Designer.cs">
+      <DependentUpon>UsersPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\WalletsPage.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\WalletsPage.Designer.cs">
+      <DependentUpon>WalletsPage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\WithdrawForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\TraderShellForm.Designer.cs">
-      <DependentUpon>TraderShellForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\WithdrawModal.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\WithdrawModal.Designer.cs">
-      <DependentUpon>WithdrawModal.cs</DependentUpon>
+    <Compile Include="Forms\WithdrawForm.Designer.cs">
+      <DependentUpon>WithdrawForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Models\Admin.cs" />
-    <Compile Include="Models\BuyBidOrder.cs" />
-    <Compile Include="Models\CurrencyWallet.cs" />
-    <Compile Include="Models\InsufficientAvailableFundsException.cs" />
-    <Compile Include="Models\MarketOrder.cs" />
-    <Compile Include="Models\PriceBandViolationException.cs" />
-    <Compile Include="Models\SelfTradeException.cs" />
-    <Compile Include="Models\SellOfferOrder.cs" />
+    <Compile Include="Models\BuyOrder.cs" />
+    <Compile Include="Models\Exceptions.cs" />
+    <Compile Include="Models\Order.cs" />
+    <Compile Include="Models\SellOrder.cs" />
     <Compile Include="Models\Trader.cs" />
-    <Compile Include="Models\TradeStatus.cs" />
     <Compile Include="Models\User.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <EmbeddedResource Include="Forms\AdminShellForm.resx">
-      <DependentUpon>AdminShellForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\LoginForm.resx">
-      <DependentUpon>LoginForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\PostAdModal.resx">
-      <DependentUpon>PostAdModal.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\WithdrawModal.resx">
-      <DependentUpon>WithdrawModal.cs</DependentUpon>
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <Compile Include="Services\IRateProvider.cs" />
+    <Compile Include="Services\LiveRateService.cs" />
+    <Compile Include="Services\OfflineRateService.cs" />
+    <Compile Include="Services\Rates.cs" />
+    <Compile Include="Utils\AppColors.cs" />
+    <Compile Include="Utils\DarkScrollBars.cs" />
+    <Compile Include="Utils\PasswordHasher.cs" />
+    <Compile Include="Utils\Session.cs" />
+    <Compile Include="Utils\Shapes.cs" />
+    <Compile Include="Utils\StatusStyle.cs" />
+    <Compile Include="Utils\Validator.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Forms\WithdrawForm.resx">
+      <DependentUpon>WithdrawForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-      <SubType>Designer</SubType>
     </EmbeddedResource>
-    <Compile Include="Properties\Resources.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-    </Compile>
-    <None Include="Properties\Settings.settings">
-      <Generator>SettingsSingleFileGenerator</Generator>
-      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
-    </None>
-    <Compile Include="Properties\Settings.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Settings.settings</DependentUpon>
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
-    </Compile>
-    <Compile Include="Services\CurrencyCatalog.cs" />
-    <Compile Include="Services\IExchangeRateProvider.cs" />
-    <Compile Include="Services\LiveApiRateService.cs" />
-    <Compile Include="Services\LiveRateStore.cs" />
-    <Compile Include="Services\OfflineMockRateService.cs" />
-    <Compile Include="UserControls\AdminDashboardView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\AdminDashboardView.Designer.cs">
-      <DependentUpon>AdminDashboardView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\AnalyticsView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\AnalyticsView.Designer.cs">
-      <DependentUpon>AnalyticsView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\ApprovalsView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\ApprovalsView.Designer.cs">
-      <DependentUpon>ApprovalsView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\LedgerView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\LedgerView.Designer.cs">
-      <DependentUpon>LedgerView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\MarketConfigView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\MarketConfigView.Designer.cs">
-      <DependentUpon>MarketConfigView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\MarketplaceView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\MarketplaceView.Designer.cs">
-      <DependentUpon>MarketplaceView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\ModerationView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\ModerationView.Designer.cs">
-      <DependentUpon>ModerationView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\MyOrdersView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\MyOrdersView.Designer.cs">
-      <DependentUpon>MyOrdersView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\UserSettingsView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\UserSettingsView.Designer.cs">
-      <DependentUpon>UserSettingsView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\ViewBase.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\ViewBase.Designer.cs">
-      <DependentUpon>ViewBase.cs</DependentUpon>
-    </Compile>
-    <Compile Include="UserControls\WalletsView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="UserControls\WalletsView.Designer.cs">
-      <DependentUpon>WalletsView.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Utils\CurrencyConverter.cs" />
-    <Compile Include="Utils\DesignerPreview.cs" />
-    <Compile Include="Utils\DpiAwareness.cs" />
-    <Compile Include="Utils\PasswordHasher.cs" />
-    <Compile Include="Utils\Session.cs" />
-    <Compile Include="Utils\Theme.cs" />
-    <Compile Include="Utils\Validator.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Assets\EdgeTrade.ico" />
-    <EmbeddedResource Include="Assets\Logo.png" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+    <None Include="app.manifest" />
     <None Include="setup.sql" />
+    <Content Include="Assets\EdgeTrade.ico" />
+    <Content Include="Assets\Logo.png" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
