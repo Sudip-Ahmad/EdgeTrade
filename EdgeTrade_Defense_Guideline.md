@@ -12,7 +12,7 @@
 
 ---
 
-## Before you start: 10 facts to get right
+## Before you start: 11 facts to get right
 
 Short, exact answers to the questions faculty ask most often.
 
@@ -20,6 +20,7 @@ Short, exact answers to the questions faculty ask most often.
 |---|---|
 | How many tables and currencies? | **8 tables** (`Currencies`, `Users`, `Wallets`, `Orders`, `Trades`, `Transfers`, `RateHistory`, `Settings`) and **8 currencies** (BDT, USD, EUR, GBP, SAR, AED, INR, MYR). |
 | How is the UI built? | **Every screen is a normal Windows Forms form or UserControl built in the designer.** Its layout is in `InitializeComponent()` in the `.Designer.cs` file, and every button is wired there with `btnX.Click += new EventHandler(btnX_Click)`. Double-click any button in the designer to reach its code. |
+| How can a buyer pay? | **From the wallet** (the money is held in escrow) or **by bKash** (the buyer pays the seller directly and must enter the transaction ID to open the trade). bKash works only when buying from an ad priced in BDT whose seller saved a bKash number. See 6.7. |
 | How often do rates refresh? | Rates load **once at start-up** (the splash screen) and again whenever someone clicks **Refresh rates** or **Refresh from API**. There is no timer. |
 | Is there an audit log? | **No.** The admin sees platform totals and the 15 most recent trades instead. |
 | What are the order table and classes called? | The table is **`Orders`** and the classes are **`Order`** (abstract) → **`SellOrder`** and **`BuyOrder`**. |
@@ -53,9 +54,12 @@ EdgeTrade is a **peer-to-peer (P2P) currency exchange**. There is no bank in the
   `Currencies.RateToBdt`.
 * **±5% price band.** An ad's price must be within ±5% of the live rate, otherwise `PriceBandException` is thrown.
   This stops typos and scams such as "1 USD = 1250 BDT".
-* **Held trades.** Taking an ad does **not** pay anyone. Both sides' money is **held by EdgeTrade** (in escrow).
+* **Held trades.** Taking an ad does **not** pay anyone. Both sides' money is **held by EdgeTrade** (in escrow; if the
+  buyer pays by bKash, only the seller's side).
   The seller must confirm that the payment arrived, and then **only an admin** can release it (or reject it and
   refund both sides). Full details are in Section 6.
+* **Two ways to pay.** A buyer pays from their **wallet**, or by **bKash** straight to the seller's number, typing the
+  bKash transaction ID so the seller can check it. Full details are in 6.7.
 * **0.50% fee.** The seller pays it. It is calculated when the trade opens and collected into
   `Settings.FeesEarnedBdt` when the admin releases the trade.
 * **Pricing currency (`Users.BaseCurrency`).** Each trader chooses the currency the marketplace is priced in.
@@ -128,8 +132,8 @@ file. That method checks the input and calls **one repository method** in `Data/
 
 ## 1.3 One trade, end to end
 
-Here is what happens when `rafiq` buys 100 USD from Mehedi's ad and pays from his **wallet** (for bKash see 6.7). A trade takes **three clicks by three different
-people** before any money moves.
+Here is what happens when `rafiq` buys 100 USD from Mehedi's ad and pays from his **wallet** (for
+bKash see 6.7). A trade takes **three clicks by three different people** before any money moves.
 
 ```
 STEP 1 — rafiq (buyer) opens the trade
@@ -224,6 +228,7 @@ There are **14 foreign keys**, all many-to-one (one user has many wallets; every
   already locked.
 * 3 completed trades, 2 **pending deposits** (tanvir 500 USD, nusrat 300 EUR), 1 approved deposit, 1 withdrawal.
 * 31 days of rate history for the chart.
+* A made-up bKash number for every trader, e.g. `mehedi` has `01700000006`. Never send real money to these numbers.
 
 ## Step 2 — Configuration & core helpers
 
@@ -264,6 +269,7 @@ A static class with `CurrentUser { get; private set; }`, `Start(user)` and `End(
 ### 2.5 `Utils/Validator.cs`: input rules
 
 `IsBlank`, `IsValidUsername` (regex `^[A-Za-z0-9_.]{3,30}$`), `IsValidEmail`, `IsValidPassword` (4+ characters),
+`IsValidBkashNumber` (11 digits starting 013–019), `IsValidBkashTrxId` (exactly 10 capital letters and digits),
 `TryReadAmount(text, maxDecimals, out value)` (positive, at most N decimals, invariant culture) and `Money(amount,
 currency)` → "1,250.00 USD".
 
@@ -479,8 +485,9 @@ Each entry says what the feature is, where it is used, and why.
 | `ExecuteScalar` | `Db.Scalar` | One value: counts, `SCOPE_IDENTITY()`. |
 | `SqlDataAdapter.Fill(DataTable)` | `Db.Query` | Reads a whole result into memory. |
 | `SqlTransaction` (`BeginTransaction`, `Commit`, `Rollback`) | `Db.RunInTransaction` | All-or-nothing. |
-| `WITH (UPDLOCK)` | `TakeOrder`, `CancelOrder`, `LoadTrade`, `ApproveDeposit` | Locks the row so two users cannot change it at once. |
+| `WITH (UPDLOCK)` | `TakeOrder`, `CancelOrder`, `ConfirmPayment`, `LoadTrade`, `ApproveDeposit` | Locks the row so two users cannot change it at once. |
 | `SCOPE_IDENTITY()` | `Register`, `PostOrder`, `TakeOrder` | Gets the id of the row just inserted. |
+| Filtered unique index (`WHERE BkashTrxId IS NOT NULL`) | `setup.sql`, `UX_Trades_BkashTrxId` | One bKash ID can never be on two trades; wallet trades have none. |
 | `DBNull.Value` | `Db.P` | How SQL NULL is written from C#. |
 | `UNION ALL` | `WalletRepository.GetHistory` | Combines trades and transfers into one list. |
 | `IF @@ROWCOUNT = 0 INSERT ...` | `CurrencyRepository.SaveRates` | "Update today's snapshot, or add it if missing". |
@@ -518,6 +525,7 @@ Each entry says what the feature is, where it is used, and why.
 
 1. Reset the demo data: open `setup.sql` in Visual Studio (SQL Server Object Explorer) or SSMS and run it against
    `(localdb)\MSSQLLocalDB`. You then have 2 pending deposits and fresh balances.
+   **The server must be the one in `App.config`:** if `Data Source` there is `localhost`, run `setup.sql` on `localhost`.
 2. Make sure the laptop is online. If it is not, the app still works, but shows **OFFLINE**; say that this is the
    fallback working as designed.
 3. **Ctrl+Shift+B** to build, **F5** to start.
@@ -532,7 +540,7 @@ Each entry says what the feature is, where it is used, and why.
 | **0:20** | The sign-in screen. Point at the live rates table. | Type `rafiq` / `1234` → **Sign in**. "The query is `WHERE Username = @Username` with a parameter, so it is injection-safe; the password is checked as a SHA-256 hash." *(Optional: type `' OR 1=1 --` first to show it is refused.)* |
 | **0:40** | The trader window opens. | "`LoginForm` called `user.CreateDashboard()`. `Trader` overrides it to open `TraderForm`, `Admin` to open `AdminForm`: **polymorphism**." |
 | **0:55** | **Marketplace**, **Buy**, chip **USD**. Point at Mehedi's row: 125.01 BDT, "+0.15%". | "Ads are filtered by my pricing currency, cheapest first. The pill is the difference from the live rate; the benchmark line shows the allowed ±5% band." |
-| **1:10** | **Buy USD** on Mehedi's row → type **100** → point at the gold note → **Buy USD**. | "`TakeAdForm` calls `OrderRepository.TakeOrder` in **one transaction**: row lock, self-trade check, then my 12,501 BDT moves from Available to Escrow. **Nobody is paid yet**; the trade is *AwaitingSeller*." |
+| **1:10** | **Buy USD** on Mehedi's row → type **100** → leave **Pay with** on *Wallet balance* → point at the gold note → **Buy USD**. | "`TakeAdForm` calls `OrderRepository.TakeOrder` in **one transaction**: row lock, self-trade check, then my 12,501 BDT moves from Available to Escrow. **Nobody is paid yet**; the trade is *AwaitingSeller*." |
 | **1:35** | **Wallets**. | "In escrow now includes the 12,501 BDT held for that trade." **Deposit** → 20000, bKash, reference `BKS-DEMO1` → **Submit request**. "It is *Pending* until an admin approves it." |
 | **2:00** | **Sign out** → `mehedi` / `1234` → **My orders & trades** (the menu shows "(1)"). Select the trade → **Confirm payment received** → Yes. | "`TradeRepository.ConfirmPayment` only works for the seller and only once: the locked `SELECT` checks `SellerId` and `Status = 'AwaitingSeller'`. Still no money has moved." |
 | **2:25** | **Sign out** → `admin` / `1234`. | "Same sign-in, different subclass, different window." |
@@ -541,6 +549,18 @@ Each entry says what the feature is, where it is used, and why.
 | **3:20** | **Users** → select a trader → **Freeze**. | "A frozen trader cannot sign in and their ads disappear from the marketplace." **Unfreeze** again. |
 | **3:40** | Sign out → `rafiq` → **Analytics**. | "The chart is the Toolbox Chart control, fed from `RateHistory`; every refresh saves today's rate. The matrix uses one formula: rate ÷ rate." Switch **30D**. |
 | **4:10** | **History**. | "Trades and transfers are combined with `UNION ALL`; the trade now shows *Completed*." **Done.** |
+
+### Optional: the bKash payment (about one more minute)
+
+Needs a fresh `setup.sql`, or a bKash number saved in Mehedi's **Settings**.
+
+| Click / action | What to say |
+|---|---|
+| `rafiq` → **Marketplace** → **Buy USD** on Mehedi's row → type **50** → **bKash**. | "The seller's bKash number appears, and a box for the transaction ID. I send 6,250.50 BDT in the bKash app." |
+| Click **Buy USD** with the box empty. | "The ID is required. No trade opens without a valid one." |
+| Type `CLN4K7QX2M` → **Buy USD** → open **Wallets**. | "The trade is open but my BDT has not changed, because I paid outside the app. Only Mehedi's 50 USD is held." |
+| Sign in as `mehedi` → **My orders & trades** → point at **Payment** → **Confirm payment received** → Yes. | "The seller sees the ID and checks it in the bKash app. Confirming holds only the 0.50% fee from the seller's BDT wallet." |
+| Sign in as `admin` → **Approvals** → **Approve** → Yes. | "`ApproveTrade` gives rafiq the 50 USD and collects the fee. It does not pay Mehedi again: the money arrived by bKash." |
 
 ## 4.2 Likely viva questions, with model answers
 
@@ -632,7 +652,7 @@ with `WHERE Username = @Username`.
 **13. Why does a trade wait for the seller and an admin?**
 
 In real P2P trading the buyer pays outside the app, so the seller must check the money arrived. EdgeTrade never pays
-on the buyer's click alone: taking an ad only **holds** both sides' money (`AwaitingSeller`); the seller confirms
+on the buyer's click alone: taking an ad only **holds** the money (`AwaitingSeller`); the seller confirms
 (`AwaitingAdmin`); only an admin releases it (`Completed`) or rejects it (`Rejected`, everyone refunded). See Section 6.
 
 **14. What stops self-trading?**
@@ -645,11 +665,31 @@ on the buyer's click alone: taking an ad only **holds** both sides' money (`Awai
 Repository (`Data/`), factory method (`User.FromRow`, `Order.FromRow`), strategy through an interface
 (`IRateProvider`), template-style overriding (`OnPaint`), and static shared state (`Session`, `Rates`).
 
+**16. How does paying by bKash work?**
+
+The buyer chooses **bKash** in `TakeAdForm`, sends the money to the seller's number and types the transaction ID.
+`TakeOrder` receives the ID in `bkashTrxId` (`null` means wallet) and skips locking the buyer's wallet. The seller checks
+the ID and confirms, and an admin releases the currency. The statuses are the same as for a wallet trade. See 6.7.
+
+**17. How do you stop one bKash payment being used for two trades?**
+
+Two layers. `TakeOrder` looks for the ID inside the transaction and shows "This bKash transaction ID was already used for
+another trade." Behind it, the unique index `UX_Trades_BkashTrxId` makes the database refuse a duplicate. It is a *filtered*
+index (`WHERE BkashTrxId IS NOT NULL`), so many wallet trades can have no ID.
+
+**18. Does EdgeTrade check the payment with bKash?**
+
+No, and we say so openly. That needs a bKash merchant account and its API. EdgeTrade checks only the format of the ID and
+that it is new; the seller checks the real payment, and an admin approves. If a paid trade is rejected, the seller must
+return the BDT outside the app.
+
 ## 4.3 One-line answers
 
 | Question | Answer |
 |---|---|
-| Who pays the fee? | The seller. It is taken from the seller's payment at approval and added, in BDT, to `Settings.FeesEarnedBdt`. |
+| Who pays the fee? | The seller. It is taken from the seller's payment at approval (bKash: from their BDT wallet, held when they confirm) and added, in BDT, to `Settings.FeesEarnedBdt`. |
+| Why can some ads not be paid by bKash? | The ad is not priced in BDT, or the seller has not saved a bKash number in Settings. |
+| What if the seller has no BDT for the fee? | `Lock` throws `InsufficientFundsException`; the trade stays *AwaitingSeller* until they deposit some. |
 | What happens to a frozen trader? | Cannot sign in (`LoginForm` checks `Status`), and their ads disappear (`u.Status = 'Active'` in `GetOrderBook`). |
 | Can an admin be frozen? | No: `SetUserStatus` has `WHERE Role = 'Trader'`, and `UsersPage` refuses admins. |
 | Why `static` `Session`? | One signed-in user per running app; every form can read it. |
@@ -953,7 +993,7 @@ reviewed." when the rule says no.
 ## 6.1 The rule in one sentence
 
 Taking an ad never pays anyone: EdgeTrade holds both sides' money until the **seller** confirms the payment arrived
-and an **admin** releases it.
+and an **admin** releases it. (If the buyer pays by bKash, only the seller's side is held: 6.7.)
 
 ## 6.2 The four statuses (`Trades.Status`)
 
@@ -967,7 +1007,8 @@ The database `CHECK` constraint only allows these four values. Wallet and bKash 
 
 ## 6.3 Who holds what, at each step
 
-Example: rafiq buys 100 USD from Mehedi's sell ad at 125.01 BDT (total 12,501 BDT, fee 62.505 BDT).
+Example: rafiq buys 100 USD from Mehedi's sell ad at 125.01 BDT (total 12,501 BDT, fee 62.505 BDT), paying from his
+wallet. The bKash version is in 6.7.
 
 | Step | rafiq's BDT | rafiq's USD | Mehedi's USD | Mehedi's BDT |
 |---|---|---|---|---|
@@ -995,6 +1036,8 @@ open ads plus the money in its held trades. The test program checks this after e
 * Only the trade's **seller** can confirm, and only while it is *AwaitingSeller* (the `WHERE` clause).
 * The admin can **approve only after** the seller confirmed (`Status != 'AwaitingAdmin'` → error).
 * Nothing can be approved or rejected twice: `LoadTrade` locks the row (`UPDLOCK`), then checks the status.
+* A bKash trade needs a transaction ID that was never used before (`TakeOrder` and a unique index), and works only on Sell
+  ads priced in BDT.
 * While held, the money is in `EscrowBalance`, which withdrawals and new ads cannot use.
 
 ## 6.6 Viva-ready explanation
