@@ -103,10 +103,13 @@ namespace EdgeTrade.Data
         /// <summary>
         /// Takes (part of) someone's ad. NO money is paid yet:
         /// both sides' money is held in escrow until the seller confirms and an admin approves.
+        /// bkashTrxId = null means the wallet pays. Otherwise the buyer already paid the seller by bKash,
+        /// outside EdgeTrade, so only the seller's side is held.
         /// Returns the new trade number.
         /// </summary>
-        public int TakeOrder(int orderId, int takerId, decimal quantity)
+        public int TakeOrder(int orderId, int takerId, decimal quantity, string bkashTrxId)
         {
+            bool payByBkash = bkashTrxId != null;
             int tradeId = 0;
             Db.RunInTransaction((conn, tx) =>
             {
@@ -129,13 +132,26 @@ namespace EdgeTrade.Data
                     throw new InvalidOperationException("Only " + order.RemainingQuantity.ToString("N2") + " " + order.Currency + " is left on this ad.");
                 }
 
+                if (payByBkash && !(order is SellOrder && order.PriceCurrency == "BDT"))
+                {
+                    throw new InvalidOperationException("bKash can only be used to buy from an ad priced in BDT.");
+                }
+                if (payByBkash && (int)Db.Scalar(conn, tx, "SELECT COUNT(*) FROM dbo.Trades WHERE BkashTrxId = @TrxId", Db.P("@TrxId", bkashTrxId)) > 0)
+                {
+                    throw new InvalidOperationException("This bKash transaction ID was already used for another trade.");
+                }
+
                 decimal bandPct, feePct;
                 AdminRepository.GetSettings(conn, tx, out bandPct, out feePct);
                 decimal total = order.TotalFor(quantity);
                 decimal fee = Math.Round(total * feePct / 100, 6);
 
                 // 1. The taker locks their side (buyer locks the price, seller locks the currency).
-                WalletRepository.Lock(conn, tx, takerId, order.TakerCurrency, order.TakerPays(quantity));
+                //    A bKash buyer pays outside EdgeTrade, so nothing is taken from their wallet.
+                if (!payByBkash)
+                {
+                    WalletRepository.Lock(conn, tx, takerId, order.TakerCurrency, order.TakerPays(quantity));
+                }
 
                 // 2. This part of the ad's escrow now belongs to the trade (it stays in the owner's Escrow).
                 decimal left = order.RemainingQuantity - quantity;
@@ -149,12 +165,14 @@ namespace EdgeTrade.Data
                 int buyerId = order is SellOrder ? takerId : order.UserId;
                 int sellerId = order is SellOrder ? order.UserId : takerId;
                 tradeId = (int)Db.Scalar(conn, tx,
-                    "INSERT INTO dbo.Trades (OrderId, BuyerId, SellerId, Currency, PriceCurrency, Quantity, Price, Total, Fee, Status) " +
-                    "VALUES (@OrderId, @Buyer, @Seller, @Currency, @PriceCurrency, @Qty, @Price, @Total, @Fee, 'AwaitingSeller'); " +
+                    "INSERT INTO dbo.Trades (OrderId, BuyerId, SellerId, Currency, PriceCurrency, Quantity, Price, Total, Fee, PaymentMethod, BkashTrxId, Status) " +
+                    "VALUES (@OrderId, @Buyer, @Seller, @Currency, @PriceCurrency, @Qty, @Price, @Total, @Fee, @Method, @TrxId, 'AwaitingSeller'); " +
                     "SELECT CAST(SCOPE_IDENTITY() AS INT);",
                     Db.P("@OrderId", orderId), Db.P("@Buyer", buyerId), Db.P("@Seller", sellerId),
                     Db.P("@Currency", order.Currency), Db.P("@PriceCurrency", order.PriceCurrency),
-                    Db.P("@Qty", quantity), Db.P("@Price", order.Price), Db.P("@Total", total), Db.P("@Fee", fee));
+                    Db.P("@Qty", quantity), Db.P("@Price", order.Price), Db.P("@Total", total), Db.P("@Fee", fee),
+                    Db.P("@Method", payByBkash ? "bKash" : "Wallet"),
+                    Db.P("@TrxId", bkashTrxId));
             });
             return tradeId;
         }
@@ -163,7 +181,8 @@ namespace EdgeTrade.Data
         public DataRow GetOrder(int orderId)
         {
             DataTable table = Db.Query(
-                "SELECT o.*, u.Username AS Advertiser FROM dbo.Orders o JOIN dbo.Users u ON u.UserId = o.UserId WHERE o.OrderId = @OrderId",
+                "SELECT o.*, u.Username AS Advertiser, ISNULL(u.BkashNumber, '') AS BkashNumber " +
+                "FROM dbo.Orders o JOIN dbo.Users u ON u.UserId = o.UserId WHERE o.OrderId = @OrderId",
                 Db.P("@OrderId", orderId));
             return table.Rows.Count == 0 ? null : table.Rows[0];
         }

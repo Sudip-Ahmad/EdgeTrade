@@ -48,7 +48,8 @@ namespace EdgeTrade.Data
         {
             return Db.Query(
                 "SELECT t.TradeId, b.Username AS Buyer, s.Username AS Seller, t.Currency, t.Quantity, t.Price, " +
-                "       t.Total, t.PriceCurrency, t.Fee, t.Status, t.CreatedAt " +
+                "       t.Total, t.PriceCurrency, t.Fee, t.Status, t.CreatedAt, " +
+                "       t.PaymentMethod, ISNULL(t.BkashTrxId, 'Wallet') AS Payment " +
                 "FROM dbo.Trades t JOIN dbo.Users b ON b.UserId = t.BuyerId JOIN dbo.Users s ON s.UserId = t.SellerId " +
                 "WHERE t.Status IN ('AwaitingSeller', 'AwaitingAdmin') " +
                 "ORDER BY CASE WHEN t.Status = 'AwaitingAdmin' THEN 0 ELSE 1 END, t.CreatedAt");
@@ -57,6 +58,7 @@ namespace EdgeTrade.Data
         /// <summary>
         /// Releases a held trade (only after the seller confirmed):
         /// the buyer gets the currency, the seller gets the money minus the fee, EdgeTrade keeps the fee.
+        /// On a bKash trade the seller already has the money, so only the held fee is taken from them.
         /// </summary>
         public void ApproveTrade(int tradeId)
         {
@@ -72,13 +74,18 @@ namespace EdgeTrade.Data
                 string currency = (string)t["Currency"], priceCurrency = (string)t["PriceCurrency"];
                 decimal quantity = (decimal)t["Quantity"], total = (decimal)t["Total"], fee = (decimal)t["Fee"];
 
-                // Take the held money out of escrow...
-                WalletRepository.PayFromEscrow(conn, tx, buyer, priceCurrency, total);
+                // Take the held money out of escrow and give each side what they bought.
                 WalletRepository.PayFromEscrow(conn, tx, seller, currency, quantity);
-
-                // ...and give each side what they bought.
                 WalletRepository.Credit(conn, tx, buyer, currency, quantity);
-                WalletRepository.Credit(conn, tx, seller, priceCurrency, total - fee);
+                if ((string)t["PaymentMethod"] == "bKash")
+                {
+                    WalletRepository.PayFromEscrow(conn, tx, seller, priceCurrency, fee);
+                }
+                else
+                {
+                    WalletRepository.PayFromEscrow(conn, tx, buyer, priceCurrency, total);
+                    WalletRepository.Credit(conn, tx, seller, priceCurrency, total - fee);
+                }
 
                 // The fee goes to the platform (stored in BDT).
                 Db.Execute(conn, tx,
@@ -102,7 +109,15 @@ namespace EdgeTrade.Data
                     throw new InvalidOperationException("This trade is already " + status + ".");
                 }
 
-                WalletRepository.Release(conn, tx, (int)t["BuyerId"], (string)t["PriceCurrency"], (decimal)t["Total"]);
+                if ((string)t["PaymentMethod"] == "Wallet")
+                {
+                    WalletRepository.Release(conn, tx, (int)t["BuyerId"], (string)t["PriceCurrency"], (decimal)t["Total"]);
+                }
+                else if (status == "AwaitingAdmin")
+                {
+                    // bKash: the buyer has nothing held here, but the seller's fee was held when they confirmed.
+                    WalletRepository.Release(conn, tx, (int)t["SellerId"], (string)t["PriceCurrency"], (decimal)t["Fee"]);
+                }
                 WalletRepository.Release(conn, tx, (int)t["SellerId"], (string)t["Currency"], (decimal)t["Quantity"]);
                 SetTradeStatus(conn, tx, tradeId, "Rejected");
             });

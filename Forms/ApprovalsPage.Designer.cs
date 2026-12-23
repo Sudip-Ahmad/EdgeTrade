@@ -55,6 +55,7 @@
             this.colHeldTotal = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colHeldPriceCurrency = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colHeldFee = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colHeldPayment = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colHeldStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colHeldCreated = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.lblDepositsTitle = new System.Windows.Forms.Label();
@@ -88,7 +89,7 @@
             dataGridViewCellStyle4.Format = "N4";
             dataGridViewCellStyle5.Format = "N2";
             dataGridViewCellStyle6.Format = "N2";
-            dataGridViewCellStyle7.Format = "dd MMM yyyy  HH:mm";
+            dataGridViewCellStyle7.Format = "dd MMM  HH:mm";
             dataGridViewCellStyle8.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle8.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
             dataGridViewCellStyle8.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 8.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
@@ -213,6 +214,7 @@
                 this.colHeldTotal,
                 this.colHeldPriceCurrency,
                 this.colHeldFee,
+                this.colHeldPayment,
                 this.colHeldStatus,
                 this.colHeldCreated});
             this.dgvTrades.DefaultCellStyle = dataGridViewCellStyle2;
@@ -305,10 +307,18 @@
             this.colHeldFee.Name = "colHeldFee";
             this.colHeldFee.ReadOnly = true;
             // 
+            // colHeldPayment
+            // 
+            this.colHeldPayment.DataPropertyName = "Payment";
+            this.colHeldPayment.FillWeight = 105F;
+            this.colHeldPayment.HeaderText = "PAYMENT";
+            this.colHeldPayment.Name = "colHeldPayment";
+            this.colHeldPayment.ReadOnly = true;
+            // 
             // colHeldStatus
             // 
             this.colHeldStatus.DataPropertyName = "Status";
-            this.colHeldStatus.FillWeight = 100F;
+            this.colHeldStatus.FillWeight = 130F;
             this.colHeldStatus.HeaderText = "STATUS";
             this.colHeldStatus.Name = "colHeldStatus";
             this.colHeldStatus.ReadOnly = true;
@@ -317,7 +327,7 @@
             // 
             this.colHeldCreated.DataPropertyName = "CreatedAt";
             this.colHeldCreated.DefaultCellStyle = dataGridViewCellStyle7;
-            this.colHeldCreated.FillWeight = 115F;
+            this.colHeldCreated.FillWeight = 100F;
             this.colHeldCreated.HeaderText = "OPENED";
             this.colHeldCreated.Name = "colHeldCreated";
             this.colHeldCreated.ReadOnly = true;
@@ -510,6 +520,7 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn colHeldTotal;
         private System.Windows.Forms.DataGridViewTextBoxColumn colHeldPriceCurrency;
         private System.Windows.Forms.DataGridViewTextBoxColumn colHeldFee;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colHeldPayment;
         private System.Windows.Forms.DataGridViewTextBoxColumn colHeldStatus;
         private System.Windows.Forms.DataGridViewTextBoxColumn colHeldCreated;
         private System.Windows.Forms.DataGridViewTextBoxColumn colDepositId;

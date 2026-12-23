@@ -6,7 +6,7 @@ using EdgeTrade.Utils;
 
 namespace EdgeTrade.Forms
 {
-    /// <summary>Profile, pricing currency and password.</summary>
+    /// <summary>Profile, pricing currency, bKash number and password.</summary>
     public partial class SettingsPage : UserControl
     {
         private readonly UserRepository _users = new UserRepository();
@@ -28,6 +28,7 @@ namespace EdgeTrade.Forms
             cboBaseCurrency.DisplayMember = "CurrencyCode";
             cboBaseCurrency.ValueMember = "CurrencyCode";
             cboBaseCurrency.SelectedValue = me.BaseCurrency;
+            txtBkashNumber.Text = _users.GetBkashNumber(me.UserId);
         }
 
         private void btnUseThisCurrency_Click(object sender, EventArgs e)
@@ -38,6 +39,24 @@ namespace EdgeTrade.Forms
             ((TraderForm)ParentForm).RefreshSidebar();
             MessageBox.Show("Prices and totals are now shown in " + currency + ".", "Pricing currency",
                             MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void btnSaveBkashNumber_Click(object sender, EventArgs e)
+        {
+            string number = txtBkashNumber.Text.Replace(" ", "").Replace("-", "");
+            if (number != "" && !Validator.IsValidBkashNumber(number))
+            {
+                MessageBox.Show("Enter an 11-digit bKash number, for example 01712345678.", "bKash number");
+                txtBkashNumber.Focus();
+                return;
+            }
+
+            _users.ChangeBkashNumber(Session.CurrentUser.UserId, number);
+            txtBkashNumber.Text = number;
+            MessageBox.Show(number == ""
+                                ? "Your bKash number was removed. Buyers can only pay you from their wallet."
+                                : "Your bKash number was saved. Buyers who choose bKash will see it.",
+                            "bKash number", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void btnChangePassword_Click(object sender, EventArgs e)

@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.Windows.Forms;
 using EdgeTrade.Data;
 using EdgeTrade.Utils;
@@ -33,6 +34,11 @@ namespace EdgeTrade.Forms
         // Held trades
         // ---------------------------------------------------------------
 
+        private bool SelectedTradeIsBkash()
+        {
+            return (string)((DataRowView)dgvTrades.CurrentRow.DataBoundItem)["PaymentMethod"] == "bKash";
+        }
+
         private void btnApproveTrade_Click(object sender, EventArgs e)
         {
             if (dgvTrades.CurrentRow == null)
@@ -41,7 +47,10 @@ namespace EdgeTrade.Forms
                 return;
             }
             int tradeId = (int)dgvTrades.CurrentRow.Cells[colHeldId.Index].Value;
-            if (MessageBox.Show("Release trade T-" + tradeId + "? The buyer receives the currency and the seller is paid (minus the fee).",
+            string effect = SelectedTradeIsBkash()
+                ? "The buyer receives the currency. The seller was already paid by bKash, so only the fee is taken."
+                : "The buyer receives the currency and the seller is paid (minus the fee).";
+            if (MessageBox.Show("Release trade T-" + tradeId + "? " + effect,
                                 "Approve trade", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
@@ -66,7 +75,10 @@ namespace EdgeTrade.Forms
                 return;
             }
             int tradeId = (int)dgvTrades.CurrentRow.Cells[colHeldId.Index].Value;
-            if (MessageBox.Show("Reject trade T-" + tradeId + "? Both traders get their held money back.",
+            string effect = SelectedTradeIsBkash()
+                ? "The seller gets the held currency back. Any bKash payment must be returned to the buyer outside EdgeTrade."
+                : "Both traders get their held money back.";
+            if (MessageBox.Show("Reject trade T-" + tradeId + "? " + effect,
                                 "Reject trade", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
             {
                 return;

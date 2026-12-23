@@ -84,5 +84,19 @@ namespace EdgeTrade.Data
                        Db.P("@Hash", PasswordHasher.Hash(newPassword)), Db.P("@UserId", userId));
             return true;
         }
+
+        /// <summary>The number buyers send bKash payments to, or "" if the user has not saved one.</summary>
+        public string GetBkashNumber(int userId)
+        {
+            return (string)Db.Scalar("SELECT ISNULL(BkashNumber, '') FROM dbo.Users WHERE UserId = @UserId",
+                                     Db.P("@UserId", userId));
+        }
+
+        /// <summary>Saves the bKash number. An empty number removes it.</summary>
+        public void ChangeBkashNumber(int userId, string number)
+        {
+            Db.Execute("UPDATE dbo.Users SET BkashNumber = NULLIF(@Number, '') WHERE UserId = @UserId",
+                       Db.P("@Number", number), Db.P("@UserId", userId));
+        }
     }
 }

@@ -70,6 +70,7 @@
             this.colTradePrice = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colTradeTotal = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colTradePriceCurrency = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colTradePayment = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colTradeStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colTradeCreated = new System.Windows.Forms.DataGridViewTextBoxColumn();
             dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
@@ -114,7 +115,7 @@
             dataGridViewCellStyle10.Format = "N2";
             dataGridViewCellStyle11.Format = "N4";
             dataGridViewCellStyle12.Format = "N2";
-            dataGridViewCellStyle13.Format = "dd MMM yyyy  HH:mm";
+            dataGridViewCellStyle13.Format = "dd MMM  HH:mm";
             this.pnlHeader.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvMyAds)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvMyTrades)).BeginInit();
@@ -337,7 +338,7 @@
             this.lblTradesHint.Font = new System.Drawing.Font("Segoe UI Variable Text", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblTradesHint.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
             this.lblTradesHint.Location = new System.Drawing.Point(2, 426);
-            this.lblTradesHint.Text = "If you are the seller, confirm once the buyer's payment is in your account. An admin then releases the money.";
+            this.lblTradesHint.Text = "If you are the seller, check the payment (or the bKash ID), then confirm. An admin then releases the money.";
             this.lblTradesHint.Name = "lblTradesHint";
             // 
             // btnConfirmPayment
@@ -381,6 +382,7 @@
                 this.colTradePrice,
                 this.colTradeTotal,
                 this.colTradePriceCurrency,
+                this.colTradePayment,
                 this.colTradeStatus,
                 this.colTradeCreated});
             this.dgvMyTrades.DefaultCellStyle = dataGridViewCellStyle9;
@@ -416,7 +418,7 @@
             // colTradeWith
             // 
             this.colTradeWith.DataPropertyName = "OtherTrader";
-            this.colTradeWith.FillWeight = 80F;
+            this.colTradeWith.FillWeight = 70F;
             this.colTradeWith.HeaderText = "WITH";
             this.colTradeWith.Name = "colTradeWith";
             this.colTradeWith.ReadOnly = true;
@@ -424,7 +426,7 @@
             // colTradeCurrency
             // 
             this.colTradeCurrency.DataPropertyName = "Currency";
-            this.colTradeCurrency.FillWeight = 70F;
+            this.colTradeCurrency.FillWeight = 55F;
             this.colTradeCurrency.HeaderText = "CURRENCY";
             this.colTradeCurrency.Name = "colTradeCurrency";
             this.colTradeCurrency.ReadOnly = true;
@@ -433,7 +435,7 @@
             // 
             this.colTradeQuantity.DataPropertyName = "Quantity";
             this.colTradeQuantity.DefaultCellStyle = dataGridViewCellStyle10;
-            this.colTradeQuantity.FillWeight = 80F;
+            this.colTradeQuantity.FillWeight = 70F;
             this.colTradeQuantity.HeaderText = "QUANTITY";
             this.colTradeQuantity.Name = "colTradeQuantity";
             this.colTradeQuantity.ReadOnly = true;
@@ -459,15 +461,23 @@
             // colTradePriceCurrency
             // 
             this.colTradePriceCurrency.DataPropertyName = "PriceCurrency";
-            this.colTradePriceCurrency.FillWeight = 45F;
+            this.colTradePriceCurrency.FillWeight = 52F;
             this.colTradePriceCurrency.HeaderText = "";
             this.colTradePriceCurrency.Name = "colTradePriceCurrency";
             this.colTradePriceCurrency.ReadOnly = true;
             // 
+            // colTradePayment
+            // 
+            this.colTradePayment.DataPropertyName = "Payment";
+            this.colTradePayment.FillWeight = 125F;
+            this.colTradePayment.HeaderText = "PAYMENT";
+            this.colTradePayment.Name = "colTradePayment";
+            this.colTradePayment.ReadOnly = true;
+            // 
             // colTradeStatus
             // 
             this.colTradeStatus.DataPropertyName = "Status";
-            this.colTradeStatus.FillWeight = 100F;
+            this.colTradeStatus.FillWeight = 125F;
             this.colTradeStatus.HeaderText = "STATUS";
             this.colTradeStatus.Name = "colTradeStatus";
             this.colTradeStatus.ReadOnly = true;
@@ -476,7 +486,7 @@
             // 
             this.colTradeCreated.DataPropertyName = "CreatedAt";
             this.colTradeCreated.DefaultCellStyle = dataGridViewCellStyle13;
-            this.colTradeCreated.FillWeight = 120F;
+            this.colTradeCreated.FillWeight = 100F;
             this.colTradeCreated.HeaderText = "OPENED";
             this.colTradeCreated.Name = "colTradeCreated";
             this.colTradeCreated.ReadOnly = true;
@@ -538,6 +548,7 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn colTradePrice;
         private System.Windows.Forms.DataGridViewTextBoxColumn colTradeTotal;
         private System.Windows.Forms.DataGridViewTextBoxColumn colTradePriceCurrency;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colTradePayment;
         private System.Windows.Forms.DataGridViewTextBoxColumn colTradeStatus;
         private System.Windows.Forms.DataGridViewTextBoxColumn colTradeCreated;
     }

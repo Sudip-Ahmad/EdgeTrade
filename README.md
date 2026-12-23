@@ -42,6 +42,12 @@ Every screen is a normal Windows Forms designer form, so double-clicking any but
 4. **An admin approves** (Approvals). The buyer gets the currency and the seller gets the money minus the 0.50% fee. Status: *Completed*.
    The admin can also **reject** it; everyone gets their money back. Status: *Rejected*.
 
+**Paying by bKash instead of the wallet.** When buying from an ad priced in BDT, the buyer can choose **Pay with: bKash**.
+The window shows the bKash number the seller saved in **Settings**; sellers without a number can only be paid from the wallet.
+They pay the seller first and must enter the 10-character transaction ID in the same window, or the trade cannot be opened.
+Nothing is taken from their wallet; only the seller's currency is held. The seller sees the ID, checks it and confirms, and
+the admin approves as usual. The seller's 0.50% fee is held from their BDT wallet when they confirm, because the payment itself never passes through EdgeTrade.
+
 ## Security
 
 - Passwords are stored only as SHA-256 hashes.
