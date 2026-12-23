@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.Windows.Forms;
 using EdgeTrade.Data;
 using EdgeTrade.Models;
@@ -85,6 +86,11 @@ namespace EdgeTrade.Forms
             string question = "Confirm that you have received " +
                               Validator.Money((decimal)row.Cells[colTradeTotal.Index].Value, (string)row.Cells[colTradePriceCurrency.Index].Value) +
                               " from " + row.Cells[colTradeWith.Index].Value + " for trade T-" + tradeId + "?";
+            if ((string)((DataRowView)row.DataBoundItem)["PaymentMethod"] == "bKash")
+            {
+                question += "\n\nbKash transaction ID: " + row.Cells[colTradePayment.Index].Value +
+                            "\nCheck it in your bKash account first. The platform fee is then held from your wallet.";
+            }
             if (MessageBox.Show(question, "Confirm payment", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
@@ -99,6 +105,11 @@ namespace EdgeTrade.Forms
             catch (InvalidOperationException ex)
             {
                 MessageBox.Show(ex.Message, "Confirm payment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (InsufficientFundsException ex)
+            {
+                MessageBox.Show("The platform fee is taken from your wallet on bKash trades. " + ex.Message,
+                                "Confirm payment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

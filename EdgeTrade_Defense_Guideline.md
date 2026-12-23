@@ -128,16 +128,16 @@ file. That method checks the input and calls **one repository method** in `Data/
 
 ## 1.3 One trade, end to end
 
-Here is what happens when `rafiq` buys 100 USD from Mehedi's ad. A trade takes **three clicks by three different
+Here is what happens when `rafiq` buys 100 USD from Mehedi's ad and pays from his **wallet** (for bKash see 6.7). A trade takes **three clicks by three different
 people** before any money moves.
 
 ```
 STEP 1 — rafiq (buyer) opens the trade
 1. Marketplace row button "Buy USD"  → MarketplacePage.dgvAds_CellContentClick   (Forms/MarketplacePage.cs:159)
       └─ opens TakeAdForm(orderId) with ShowDialog
-2. "Buy USD" (btnConfirm) → TakeAdForm.btnConfirm_Click                         (Forms/TakeAdForm.cs:90)
+2. "Buy USD" (btnConfirm) → TakeAdForm.btnConfirm_Click                         (Forms/TakeAdForm.cs:173)
       └─ Validator.TryReadAmount(text, 2 decimals)
-      └─ OrderRepository.TakeOrder(orderId, rafiq, 100)                         (Data/OrderRepository.cs:108)
+      └─ OrderRepository.TakeOrder(orderId, rafiq, 100, null)                   (Data/OrderRepository.cs:110)
            Db.RunInTransaction — ONE SqlTransaction:
            a. SELECT the ad WITH (UPDLOCK)         (nobody else can take it until we finish)
            b. Order.FromRow → a SellOrder object    (Models: factory method)
@@ -152,12 +152,12 @@ STEP 1 — rafiq (buyer) opens the trade
 
 STEP 2 — mehedi (seller) confirms the payment arrived
 4. My orders & trades → select the trade → "Confirm payment received"
-      └─ TradeRepository.ConfirmPayment(tradeId, mehedi)                          (Data/TradeRepository.cs:37)
+      └─ TradeRepository.ConfirmPayment(tradeId, mehedi)                          (Data/TradeRepository.cs:41)
+           SELECT the trade WITH (UPDLOCK) WHERE SellerId = @SellerId AND Status = 'AwaitingSeller'
            UPDATE Trades SET Status = 'AwaitingAdmin'
-           WHERE TradeId = @TradeId AND SellerId = @SellerId AND Status = 'AwaitingSeller'
 
 STEP 3 — admin releases the trade
-5. Approvals → select the trade → "Approve" → AdminRepository.ApproveTrade        (Data/AdminRepository.cs:61)
+5. Approvals → select the trade → "Approve" → AdminRepository.ApproveTrade        (Data/AdminRepository.cs:63)
       transaction: PayFromEscrow ×2 (rafiq's held BDT, mehedi's held USD)
                    Credit ×2 (rafiq +100 USD, mehedi +12,501 − 62.505 fee = 12,438.495 BDT)
                    fee → Settings.FeesEarnedBdt
@@ -195,10 +195,10 @@ time to reset everything.
 | Table | What it stores | Important rules |
 |---|---|---|
 | `Currencies` | The 8 currencies and `RateToBdt` (BDT value of 1 unit). | `CHECK (RateToBdt > 0)` |
-| `Users` | Every account, trader or admin. | `Username` and `Email` are `UNIQUE`; `Role IN ('Trader','Admin')`; `Status IN ('Active','Frozen')`; `BaseCurrency` → `Currencies` |
+| `Users` | Every account, trader or admin. | `Username` and `Email` are `UNIQUE`; `Role IN ('Trader','Admin')`; `Status IN ('Active','Frozen')`; `BaseCurrency` → `Currencies`; `BkashNumber` is empty or 11 digits |
 | `Wallets` | One row per user per currency: `AvailableBalance`, `EscrowBalance`. | Both `>= 0`; `UNIQUE (UserId, CurrencyCode)` |
 | `Orders` | Ads: `Side` ('Sell'/'Buy'), `Currency`, `PriceCurrency`, `Quantity`, `RemainingQuantity`, `Price`, `EscrowAmount`, `Status`. | `Currency <> PriceCurrency`; `Status IN ('Open','Filled','Cancelled')` |
-| `Trades` | Every trade: buyer, seller, quantity, price, `Total`, `Fee`, `Status`. | `BuyerId <> SellerId`; `Status IN ('AwaitingSeller','AwaitingAdmin','Completed','Rejected')` |
+| `Trades` | Every trade: buyer, seller, quantity, price, `Total`, `Fee`, `Status`, `PaymentMethod`, `BkashTrxId`. | `BuyerId <> SellerId`; `PaymentMethod IN ('Wallet','bKash')`, bKash only with BDT and a `BkashTrxId`, which is unique; `Status IN ('AwaitingSeller','AwaitingAdmin','Completed','Rejected')` |
 | `Transfers` | Deposits (wait for an admin) and withdrawals. | `Type IN ('Deposit','Withdraw')`; `Amount > 0` |
 | `RateHistory` | One rate per currency per day, for the Analytics chart. | `PRIMARY KEY (CurrencyCode, RateDate)` |
 | `Settings` | One row: `PriceBandPct`, `FeePct`, `FeesEarnedBdt`. | `CHECK (SettingId = 1)` keeps it to one row |
@@ -362,11 +362,11 @@ Returns the rates last saved in `Currencies` (`CurrencyRepository.GetSavedRates`
 
 | Repository | Methods |
 |---|---|
-| `UserRepository` | `Login`, `UsernameExists`, `EmailExists`, `Register` (transaction: user + 8 wallets), `ChangeBaseCurrency`, `ChangePassword` |
+| `UserRepository` | `Login`, `UsernameExists`, `EmailExists`, `Register` (transaction: user + 8 wallets), `ChangeBaseCurrency`, `ChangePassword`, `GetBkashNumber`, `ChangeBkashNumber` |
 | `CurrencyRepository` | `GetCurrencies`, `GetSavedRates`, `SaveRates`, `GetLiveRate` (in a transaction) |
 | `WalletRepository` | `GetWallets`, `GetAvailable`, `RequestDeposit`, `Withdraw` (transaction), `GetHistory`; and the money moves used inside transactions: `Lock`, `Release`, `PayFromEscrow`, `Credit`, `Debit` |
 | `OrderRepository` | `GetOrderBook`, `GetMyOrders`, `GetOrder`, `PostOrder`, `CancelOrder`, `TakeOrder` (all three in transactions) |
-| `TradeRepository` | `GetMyTrades`, `CountWaitingForMe`, `ConfirmPayment` |
+| `TradeRepository` | `GetMyTrades`, `CountWaitingForMe`, `ConfirmPayment` (transaction) |
 | `AdminRepository` | `GetStats`, `GetRecentTrades`, `GetHeldTrades`, `ApproveTrade`, `RejectTrade`, `GetPendingDeposits`, `ApproveDeposit`, `RejectDeposit`, `GetUsers`, `SetUserStatus`, `GetSettings`, `SaveSettings` |
 | `RateHistoryRepository` | `GetHistory(currency, priceCurrency, days)` for the chart |
 
@@ -425,7 +425,7 @@ the other changes 0 rows, and the code throws `InsufficientFundsException`. Mone
 | `MyOrdersPage` | My ads (Cancel selected ad) and my trades (Confirm payment received). |
 | `AnalyticsPage` | Rate chart (7D/30D), converter, cross-rate matrix. Scrolls. |
 | `HistoryPage` | Every trade, deposit and withdrawal. |
-| `SettingsPage` | Profile, pricing currency, change password. |
+| `SettingsPage` | Profile, pricing currency, bKash number, change password. |
 | `AdminForm` | Admin window. |
 | `DashboardPage` | 8 totals and recent trades. |
 | `ApprovalsPage` | Held trades (Approve/Reject) and deposits (Approve/Reject). |
@@ -534,7 +534,7 @@ Each entry says what the feature is, where it is used, and why.
 | **0:55** | **Marketplace**, **Buy**, chip **USD**. Point at Mehedi's row: 125.01 BDT, "+0.15%". | "Ads are filtered by my pricing currency, cheapest first. The pill is the difference from the live rate; the benchmark line shows the allowed ±5% band." |
 | **1:10** | **Buy USD** on Mehedi's row → type **100** → point at the gold note → **Buy USD**. | "`TakeAdForm` calls `OrderRepository.TakeOrder` in **one transaction**: row lock, self-trade check, then my 12,501 BDT moves from Available to Escrow. **Nobody is paid yet**; the trade is *AwaitingSeller*." |
 | **1:35** | **Wallets**. | "In escrow now includes the 12,501 BDT held for that trade." **Deposit** → 20000, bKash, reference `BKS-DEMO1` → **Submit request**. "It is *Pending* until an admin approves it." |
-| **2:00** | **Sign out** → `mehedi` / `1234` → **My orders & trades** (the menu shows "(1)"). Select the trade → **Confirm payment received** → Yes. | "`TradeRepository.ConfirmPayment` only works for the seller and only once: the `WHERE` clause checks `SellerId` and `Status = 'AwaitingSeller'`. Still no money has moved." |
+| **2:00** | **Sign out** → `mehedi` / `1234` → **My orders & trades** (the menu shows "(1)"). Select the trade → **Confirm payment received** → Yes. | "`TradeRepository.ConfirmPayment` only works for the seller and only once: the locked `SELECT` checks `SellerId` and `Status = 'AwaitingSeller'`. Still no money has moved." |
 | **2:25** | **Sign out** → `admin` / `1234`. | "Same sign-in, different subclass, different window." |
 | **2:35** | **Approvals** → select the trade → **Approve** → Yes. Then select rafiq's deposit → **Approve** → Yes. | "Only now does money move: `ApproveTrade` takes both held amounts out of escrow, pays rafiq 100 USD and Mehedi 12,438.495 BDT, and adds the 62.505 BDT fee (0.50% of 12,501) to the platform, all in one transaction." |
 | **3:05** | **Dashboard**. | Point at **Fees earned** and the trade in **Recent trades** (Completed). |
@@ -781,23 +781,29 @@ allowed range and "This ad will lock …", calculated with a temporary `SellOrde
 ## 5.7 Take an ad (`Forms/TakeAdForm.cs`)
 
 #### On opening
-`TakeAdForm_Load` (35): **R** `GetOrder`; title "Buy USD from @mehedi" or "Sell USD to @farhana"; the button turns coral
+`TakeAdForm_Load` (37): **R** `GetOrder`; title "Buy USD from @mehedi" or "Sell USD to @farhana"; the button turns coral
 for selling.
 
 #### Max (**UI only**)
-`btnMax_Click` (61) fills in everything that is left.
+`btnMax_Click` (137) fills in everything that is left.
+
+#### Pay with: Wallet balance / bKash (**UI only**)
+`btnPayWallet_Click` (92) / `btnPayBkash_Click` (107) switch `_payByBkash` and show or hide the transaction ID box
+(`ShowSection`), with the seller's bKash number above it. If the seller has not saved a number, choosing bKash shows an
+error instead. The choice is hidden when selling, or when the ad is not priced in BDT. See 6.7.
 
 #### Typing the quantity (**UI only**)
-`txtQuantity_TextChanged` (66) shows what you pay or give, and what you receive after approval (minus the fee if you
+`txtQuantity_TextChanged` (142) shows what you pay or give, and what you receive after approval (minus the fee if you
 are the seller).
 
 #### Buy USD / Sell USD (btnConfirm)
-* **Code:** `btnConfirm_Click` (90) → `OrderRepository.TakeOrder` (108).
+* **Code:** `btnConfirm_Click` (173) → `OrderRepository.TakeOrder` (110).
 * **SQL, in order:** **R** `SELECT * FROM Orders WITH (UPDLOCK)`; **R** settings; **W** guarded `UPDATE Wallets`
-  (taker's money → Escrow); **W** `UPDATE Orders SET RemainingQuantity = @Left, EscrowAmount = EscrowAmount - @Used,
-  Status = CASE WHEN @Left = 0 THEN 'Filled' ELSE 'Open' END`; **W** `INSERT INTO dbo.Trades (… 'AwaitingSeller')`.
+  (taker's money → Escrow; skipped for bKash); **W** `UPDATE Orders SET RemainingQuantity = @Left, EscrowAmount = EscrowAmount - @Used,
+  Status = CASE WHEN @Left = 0 THEN 'Filled' ELSE 'Open' END`; **W** `INSERT INTO dbo.Trades (… 'AwaitingSeller')` with `PaymentMethod` and `BkashTrxId`.
 * **Transaction:** yes.
-* **Errors:** "This ad is no longer available." · `SelfTradeException` · "Only N USD is left on this ad." ·
+* **Errors:** "Enter the 10-character transaction ID…" (bKash without a valid ID) · "This bKash transaction ID was already
+  used for another trade." · "This ad is no longer available." · `SelfTradeException` · "Only N USD is left on this ad." ·
   `InsufficientFundsException`.
 * **After:** `TradeId` is set and `DialogResult = OK`.
 
@@ -834,10 +840,10 @@ cards. Total = sum of values; Available and In escrow are split in proportion.
 
 ## 5.11 My orders & trades (`Forms/MyOrdersPage.cs`)
 
-On opening, `LoadData` (27): **R** `GetMyOrders` and **R** `GetMyTrades`.
+On opening, `LoadData` (28): **R** `GetMyOrders` and **R** `GetMyTrades`.
 
 #### Cancel selected ad
-* **Code:** `btnCancelAd_Click` (34): select a row, check it is Open, Yes/No confirmation →
+* **Code:** `btnCancelAd_Click` (35): select a row, check it is Open, Yes/No confirmation →
   `OrderRepository.CancelOrder` (81).
 * **SQL:** **R** `SELECT * FROM Orders WITH (UPDLOCK) WHERE OrderId = @OrderId AND UserId = @UserId AND Status =
   'Open'`; **W** `UPDATE Wallets` (Release: Escrow → Available); **W** `UPDATE Orders SET Status = 'Cancelled',
@@ -846,10 +852,11 @@ On opening, `LoadData` (27): **R** `GetMyOrders` and **R** `GetMyTrades`.
 * **Errors:** "Select an ad…" · "Only open ads can be cancelled." · "This ad is no longer open."
 
 #### Confirm payment received (seller only)
-* **Code:** `btnConfirmPayment_Click` (67): the selected trade must have "I am = Seller" and status *AwaitingSeller*;
-  Yes/No confirmation showing the amount → `TradeRepository.ConfirmPayment` (37).
-* **SQL:** **W** `UPDATE dbo.Trades SET Status = 'AwaitingAdmin' WHERE TradeId = @TradeId AND SellerId = @SellerId AND
-  Status = 'AwaitingSeller'`. If 0 rows change, an `InvalidOperationException` is thrown.
+* **Code:** `btnConfirmPayment_Click` (68): the selected trade must have "I am = Seller" and status *AwaitingSeller*;
+  Yes/No confirmation showing the amount → `TradeRepository.ConfirmPayment` (41).
+* **SQL (one transaction):** **R** the trade `WITH (UPDLOCK) WHERE TradeId = @TradeId AND SellerId = @SellerId AND Status =
+  'AwaitingSeller'` (no row → `InvalidOperationException`); bKash only: **W** `Lock` the fee from the seller's wallet; **W**
+  `UPDATE dbo.Trades SET Status = 'AwaitingAdmin'`.
 * **After:** the trade shows *Awaiting admin*.
 
 #### + Post ad
@@ -872,11 +879,16 @@ On opening: **R** `WalletRepository.GetHistory`, i.e. trades `UNION ALL` transfe
 ## 5.14 Settings (`Forms/SettingsPage.cs`)
 
 #### Use this currency
-`btnUseThisCurrency_Click` (33) → **W** `UPDATE dbo.Users SET BaseCurrency = @Base WHERE UserId = @UserId`, then
+`btnUseThisCurrency_Click` (34) → **W** `UPDATE dbo.Users SET BaseCurrency = @Base WHERE UserId = @UserId`, then
 `Session.CurrentUser.ChangeBaseCurrency(...)` and the sidebar refreshes. Every page now prices in that currency.
 
+#### Save bKash number
+`btnSaveBkashNumber_Click` (44): spaces and dashes are removed, then `Validator.IsValidBkashNumber` checks for 11 digits
+starting 013–019 → `UserRepository.ChangeBkashNumber` (96): **W** `UPDATE dbo.Users SET BkashNumber = NULLIF(@Number, '')`.
+An empty box removes the number, so buyers can then pay only from their wallet.
+
 #### Change password
-`btnChangePassword_Click` (43): new password 4+ characters and both boxes equal → `UserRepository.ChangePassword` (74):
+`btnChangePassword_Click` (62): new password 4+ characters and both boxes equal → `UserRepository.ChangePassword` (74):
 **R** `SELECT PasswordHash`, verify the current password, then **W** `UPDATE Users SET PasswordHash = @Hash`. A wrong
 current password shows "Your current password is wrong."
 
@@ -895,16 +907,16 @@ trades, volume in BDT, escrow in BDT, fees, trades to approve, trades waiting fo
 
 | Button | Code | Backend | SQL |
 |---|---|---|---|
-| Approve (trade) | `btnApproveTrade_Click` (36) | `AdminRepository.ApproveTrade` (61) | **R** `SELECT * FROM Trades WITH (UPDLOCK)`; must be *AwaitingAdmin*; **W** ×2 `PayFromEscrow`; **W** ×2 `Credit`; **W** `UPDATE Settings SET FeesEarnedBdt = FeesEarnedBdt + @Fee × rate`; **W** `UPDATE Trades SET Status = 'Completed', ReviewedAt = GETDATE()`. One transaction. |
-| Reject (trade) | `btnRejectTrade_Click` (61) | `AdminRepository.RejectTrade` (94) | Locked read; must be *AwaitingSeller* or *AwaitingAdmin*; **W** ×2 `Release` (both refunded); **W** Status 'Rejected'. One transaction. |
-| Approve (deposit) | `btnApproveDeposit_Click` (90) | `AdminRepository.ApproveDeposit` (141) | **R** `SELECT * FROM Transfers WITH (UPDLOCK) WHERE TransferId = @Id AND Status = 'Pending'`; **W** `Credit`; **W** Status 'Approved'. One transaction. |
-| Reject (deposit) | `btnRejectDeposit_Click` (117) | `AdminRepository.RejectDeposit` (159) | **W** `UPDATE Transfers SET Status = 'Rejected' WHERE … AND Status = 'Pending'`. |
+| Approve (trade) | `btnApproveTrade_Click` (42) | `AdminRepository.ApproveTrade` (63) | **R** `SELECT * FROM Trades WITH (UPDLOCK)`; must be *AwaitingAdmin*; **W** ×2 `PayFromEscrow`; **W** ×2 `Credit` (bKash: the seller is not credited, only their held fee is taken); **W** `UPDATE Settings SET FeesEarnedBdt = FeesEarnedBdt + @Fee × rate`; **W** `UPDATE Trades SET Status = 'Completed', ReviewedAt = GETDATE()`. One transaction. |
+| Reject (trade) | `btnRejectTrade_Click` (70) | `AdminRepository.RejectTrade` (101) | Locked read; must be *AwaitingSeller* or *AwaitingAdmin*; **W** ×2 `Release` (both refunded; bKash: only the seller's currency and held fee); **W** Status 'Rejected'. One transaction. |
+| Approve (deposit) | `btnApproveDeposit_Click` (102) | `AdminRepository.ApproveDeposit` (156) | **R** `SELECT * FROM Transfers WITH (UPDLOCK) WHERE TransferId = @Id AND Status = 'Pending'`; **W** `Credit`; **W** Status 'Approved'. One transaction. |
+| Reject (deposit) | `btnRejectDeposit_Click` (129) | `AdminRepository.RejectDeposit` (174) | **W** `UPDATE Transfers SET Status = 'Rejected' WHERE … AND Status = 'Pending'`. |
 
 Each asks Yes/No first, and shows "Only trades the seller has confirmed can be approved." or "This deposit was already
 reviewed." when the rule says no.
 
 #### Users (`Forms/UsersPage.cs`)
-**Freeze** (24) / **Unfreeze** (29) → `ChangeStatus` (34): refuses admins → `AdminRepository.SetUserStatus` (183): **W**
+**Freeze** (24) / **Unfreeze** (29) → `ChangeStatus` (34): refuses admins → `AdminRepository.SetUserStatus` (198): **W**
 `UPDATE dbo.Users SET Status = @Status WHERE UserId = @UserId AND Role = 'Trader'`.
 
 #### Market settings (`Forms/MarketSettingsPage.cs`)
@@ -921,7 +933,7 @@ reviewed." when the rule says no.
 | Post ad | `OrderRepository.PostOrder` | Wallets, Orders |
 | Buy / Sell (take an ad) | `OrderRepository.TakeOrder` | Wallets, Orders, Trades |
 | Cancel selected ad | `OrderRepository.CancelOrder` | Wallets, Orders |
-| Confirm payment received | `TradeRepository.ConfirmPayment` | Trades |
+| Confirm payment received | `TradeRepository.ConfirmPayment` | Trades (bKash: also Wallets) |
 | Submit request (deposit) | `WalletRepository.RequestDeposit` | Transfers |
 | Withdraw | `WalletRepository.Withdraw` | Wallets, Transfers |
 | Use this currency | `UserRepository.ChangeBaseCurrency` | Users |
@@ -951,7 +963,7 @@ AwaitingSeller ──(seller: Confirm payment received)──► AwaitingAdmin �
       └──────────────(admin: Reject)─────────────────────────┴──────────────────────────────► Rejected
 ```
 
-The database `CHECK` constraint only allows these four values.
+The database `CHECK` constraint only allows these four values. Wallet and bKash trades use the same statuses.
 
 ## 6.3 Who holds what, at each step
 
@@ -972,10 +984,10 @@ open ads plus the money in its held trades. The test program checks this after e
 
 | Step | Method | File:line |
 |---|---|---|
-| Take an ad | `OrderRepository.TakeOrder` | `Data/OrderRepository.cs:108` |
-| Confirm | `TradeRepository.ConfirmPayment` | `Data/TradeRepository.cs:37` |
-| Approve | `AdminRepository.ApproveTrade` | `Data/AdminRepository.cs:61` |
-| Reject | `AdminRepository.RejectTrade` | `Data/AdminRepository.cs:94` |
+| Take an ad | `OrderRepository.TakeOrder` | `Data/OrderRepository.cs:110` |
+| Confirm | `TradeRepository.ConfirmPayment` | `Data/TradeRepository.cs:41` |
+| Approve | `AdminRepository.ApproveTrade` | `Data/AdminRepository.cs:63` |
+| Reject | `AdminRepository.RejectTrade` | `Data/AdminRepository.cs:101` |
 | Lock / release / pay / credit | `WalletRepository.Lock`, `Release`, `PayFromEscrow`, `Credit` | `Data/WalletRepository.cs:95–127` |
 
 ## 6.5 The safety rules (all checked on the server)
@@ -993,3 +1005,26 @@ the seller's part of the ad, in one transaction, with status *AwaitingSeller*. T
 `ConfirmPayment`, which can only change their own trade, and only once. Then only an admin can release it with
 `ApproveTrade`, which pays both sides and collects the fee in one transaction, or reject it with `RejectTrade`, which
 refunds both. Every rule is checked in the database layer, so it cannot be bypassed from the screen."
+
+## 6.7 Paying by bKash instead of the wallet
+
+When buying from an ad priced in BDT, the buyer can choose **Pay with: bKash**. The buyer pays the seller first and must
+type the transaction ID in the same window; without a valid ID, `TakeAdForm` does not call `TakeOrder` and no trade opens.
+The BDT goes straight to the seller, so EdgeTrade holds only the seller's currency. The statuses are the same as in 6.2.
+
+| Step | rafiq (buyer) | mehedi (seller) |
+|---|---|---|
+| Take, with the ID (AwaitingSeller) | wallet unchanged; has paid 12,501 BDT by bKash | 100 USD of the ad's escrow belongs to the trade; sees the ID under **Payment** |
+| Confirm (AwaitingAdmin) | — | 62.505 BDT fee: Available → Escrow |
+| **Approve (Completed)** | **+100 USD** | Escrow −100 USD, Escrow −62.505 BDT (fee) |
+| *or* Reject (Rejected) | wallet unchanged | 100 USD and any held fee go back to Available |
+
+* **How does the buyer know where to pay?** The seller saves a bKash number in Settings (`Users.BkashNumber`), and
+  `TakeAdForm` shows it above the transaction ID box.
+* **Why is the buyer's wallet not locked?** They already paid by bKash; locking it too would charge them twice.
+* **Why is the fee held from the seller's wallet?** The BDT never passes through EdgeTrade, so there is nothing to deduct it from.
+* **What stops a reused ID?** `TakeOrder` checks it inside the transaction, and the unique index `UX_Trades_BkashTrxId` is the
+  final guard. EdgeTrade cannot ask bKash whether an ID is real; that is why the seller must check it.
+* **What if someone else takes the ad while the buyer is paying?** The trade is refused ("This ad is no longer available."),
+  and the seller must return the bKash payment outside EdgeTrade.
+* **If a bKash trade is rejected,** the seller must also return the BDT outside EdgeTrade. The admin sees this warning first.

@@ -17,6 +17,8 @@ namespace EdgeTrade.Forms
         private readonly int _orderId;
         private Order _order;
         private decimal _feePct;
+        private bool _payByBkash;
+        private string _bkashNumber;   // the seller's number, "" if they have not saved one
 
         /// <summary>The trade that was opened (after OK).</summary>
         public int TradeId { get; private set; }
@@ -56,6 +58,80 @@ namespace EdgeTrade.Forms
             lblAdPrice.Text = _order.Price.ToString("N4") + " " + _order.PriceCurrency;
             lblAdAvailable.Text = Validator.Money(_order.RemainingQuantity, _order.Currency);
             lblQuantity.Text = "How much " + _order.Currency + "?";
+
+            // The bKash ID box appears only after choosing bKash, and only a buyer paying in BDT can choose it.
+            ShowSection(pnlBkash, false);
+            if (!IAmBuying || _order.PriceCurrency != "BDT")
+            {
+                ShowSection(pnlPay, false);
+            }
+
+            _bkashNumber = (string)row["BkashNumber"];
+            lblPayTo.Text = "Send bKash to " + _bkashNumber + " (@" + advertiser + ")";
+            if (_bkashNumber == "")
+            {
+                btnPayBkash.Text = "bKash not accepted";
+            }
+        }
+
+        /// <summary>Shows or hides one part of the window, and moves everything below it to fit.</summary>
+        private void ShowSection(Panel section, bool show)
+        {
+            int move = show ? section.Height : -section.Height;
+            foreach (Control control in Controls)
+            {
+                if (control != section && control.Top >= section.Top)
+                {
+                    control.Top += move;
+                }
+            }
+            section.Visible = show;
+            Height += move;
+        }
+
+        private void btnPayWallet_Click(object sender, EventArgs e)
+        {
+            lblError.Text = "";
+            if (!_payByBkash)
+            {
+                return;
+            }
+            _payByBkash = false;
+            ShowSection(pnlBkash, false);
+            HighlightPayment(btnPayWallet, btnPayBkash);
+            lblHold.Text = "Your money is held by EdgeTrade. Nothing is paid until the seller confirms the payment arrived " +
+                           "and an admin approves the trade. If it is rejected, everyone is refunded.";
+            UpdateSummary();
+        }
+
+        private void btnPayBkash_Click(object sender, EventArgs e)
+        {
+            lblError.Text = "";
+            if (_bkashNumber == "")
+            {
+                // Without a number the buyer would not know where to send the money.
+                lblError.Text = "This seller has not added a bKash number. Please pay from your wallet.";
+                return;
+            }
+            if (_payByBkash)
+            {
+                return;
+            }
+            _payByBkash = true;
+            ShowSection(pnlBkash, true);
+            HighlightPayment(btnPayBkash, btnPayWallet);
+            lblHold.Text = "Pay the seller by bKash first, then enter the transaction ID above. The seller checks it and confirms, " +
+                           "then an admin releases the " + _order.Currency + " to you.";
+            UpdateSummary();
+            txtTrxId.Focus();
+        }
+
+        private static void HighlightPayment(Button selected, Button other)
+        {
+            selected.BackColor = AppColors.Violet;
+            selected.ForeColor = AppColors.DarkText;
+            other.BackColor = AppColors.Input;
+            other.ForeColor = AppColors.Muted;
         }
 
         private void btnMax_Click(object sender, EventArgs e)
@@ -64,6 +140,12 @@ namespace EdgeTrade.Forms
         }
 
         private void txtQuantity_TextChanged(object sender, EventArgs e)
+        {
+            UpdateSummary();
+        }
+
+        /// <summary>Shows what I pay and what I receive.</summary>
+        private void UpdateSummary()
         {
             decimal quantity;
             if (!Validator.TryReadAmount(txtQuantity.Text, 2, out quantity))
@@ -77,6 +159,7 @@ namespace EdgeTrade.Forms
             if (IAmBuying)
             {
                 lblSummary.Text = "You pay " + Validator.Money(total, _order.PriceCurrency) +
+                                  (_payByBkash ? " by bKash" : " from your wallet") +
                                   "\nYou receive " + Validator.Money(quantity, _order.Currency) + " after approval";
             }
             else
@@ -98,9 +181,17 @@ namespace EdgeTrade.Forms
                 return;
             }
 
+            string trxId = _payByBkash ? txtTrxId.Text.Trim() : null;   // null = pay from the wallet
+            if (_payByBkash && !Validator.IsValidBkashTrxId(trxId))
+            {
+                lblError.Text = "Enter the 10-character transaction ID from the bKash message.";
+                txtTrxId.Focus();
+                return;
+            }
+
             try
             {
-                TradeId = _orders.TakeOrder(_orderId, Session.CurrentUser.UserId, quantity);
+                TradeId = _orders.TakeOrder(_orderId, Session.CurrentUser.UserId, quantity, trxId);
                 DialogResult = DialogResult.OK;
             }
             catch (SelfTradeException ex)

@@ -55,10 +55,16 @@
             this.lblConfirmPassword = new System.Windows.Forms.Label();
             this.txtConfirmPassword = new System.Windows.Forms.TextBox();
             this.btnChangePassword = new System.Windows.Forms.Button();
+            this.pnlBkash = new System.Windows.Forms.Panel();
+            this.lblBkashTitle = new System.Windows.Forms.Label();
+            this.lblBkashHelp = new System.Windows.Forms.Label();
+            this.txtBkashNumber = new System.Windows.Forms.TextBox();
+            this.btnSaveBkashNumber = new System.Windows.Forms.Button();
             this.pnlHeader.SuspendLayout();
             this.pnlProfile.SuspendLayout();
             this.pnlPricing.SuspendLayout();
             this.pnlPassword.SuspendLayout();
+            this.pnlBkash.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlHeader
@@ -89,7 +95,7 @@
             this.lblSubtitle.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblSubtitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
             this.lblSubtitle.Location = new System.Drawing.Point(20, 52);
-            this.lblSubtitle.Text = "Your profile, the currency the marketplace is priced in, and your password.";
+            this.lblSubtitle.Text = "Your profile, the currency the marketplace is priced in, your bKash number and your password.";
             this.lblSubtitle.Name = "lblSubtitle";
             // 
             // pnlProfile
@@ -352,6 +358,64 @@
             this.btnChangePassword.Name = "btnChangePassword";
             this.btnChangePassword.Click += new System.EventHandler(this.btnChangePassword_Click);
             // 
+            // pnlBkash
+            // 
+            this.pnlBkash.Controls.Add(this.lblBkashTitle);
+            this.pnlBkash.Controls.Add(this.lblBkashHelp);
+            this.pnlBkash.Controls.Add(this.txtBkashNumber);
+            this.pnlBkash.Controls.Add(this.btnSaveBkashNumber);
+            this.pnlBkash.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
+            this.pnlBkash.Location = new System.Drawing.Point(504, 352);
+            this.pnlBkash.Size = new System.Drawing.Size(488, 300);
+            this.pnlBkash.Name = "pnlBkash";
+            // 
+            // lblBkashTitle
+            // 
+            this.lblBkashTitle.AutoSize = true;
+            this.lblBkashTitle.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 11F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblBkashTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.lblBkashTitle.Location = new System.Drawing.Point(20, 16);
+            this.lblBkashTitle.Text = "bKash number";
+            this.lblBkashTitle.Name = "lblBkashTitle";
+            // 
+            // lblBkashHelp
+            // 
+            this.lblBkashHelp.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblBkashHelp.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            this.lblBkashHelp.Location = new System.Drawing.Point(20, 50);
+            this.lblBkashHelp.Size = new System.Drawing.Size(448, 44);
+            this.lblBkashHelp.Text = "Buyers who pay by bKash send the money to this number. Leave it empty to accept wallet payments only.";
+            this.lblBkashHelp.Name = "lblBkashHelp";
+            // 
+            // txtBkashNumber
+            // 
+            this.txtBkashNumber.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(29)))), ((int)(((byte)(18)))), ((int)(((byte)(54)))));
+            this.txtBkashNumber.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.txtBkashNumber.Font = new System.Drawing.Font("Segoe UI Variable Text", 11F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtBkashNumber.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.txtBkashNumber.Location = new System.Drawing.Point(20, 110);
+            this.txtBkashNumber.MaxLength = 14;
+            this.txtBkashNumber.Size = new System.Drawing.Size(200, 27);
+            this.txtBkashNumber.TabIndex = 6;
+            this.txtBkashNumber.Name = "txtBkashNumber";
+            // 
+            // btnSaveBkashNumber
+            // 
+            this.btnSaveBkashNumber.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(197)))), ((int)(((byte)(73)))), ((int)(((byte)(255)))));
+            this.btnSaveBkashNumber.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnSaveBkashNumber.FlatAppearance.BorderSize = 0;
+            this.btnSaveBkashNumber.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(212)))), ((int)(((byte)(120)))), ((int)(((byte)(255)))));
+            this.btnSaveBkashNumber.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSaveBkashNumber.Font = new System.Drawing.Font("Segoe UI Variable Text Semibold", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnSaveBkashNumber.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(26)))), ((int)(((byte)(11)))), ((int)(((byte)(46)))));
+            this.btnSaveBkashNumber.Location = new System.Drawing.Point(20, 160);
+            this.btnSaveBkashNumber.Size = new System.Drawing.Size(200, 40);
+            this.btnSaveBkashNumber.TabIndex = 7;
+            this.btnSaveBkashNumber.Text = "Save bKash number";
+            this.btnSaveBkashNumber.UseVisualStyleBackColor = false;
+            this.btnSaveBkashNumber.Name = "btnSaveBkashNumber";
+            this.btnSaveBkashNumber.Click += new System.EventHandler(this.btnSaveBkashNumber_Click);
+            // 
             // SettingsPage
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
@@ -361,6 +425,7 @@
             this.Controls.Add(this.pnlProfile);
             this.Controls.Add(this.pnlPricing);
             this.Controls.Add(this.pnlPassword);
+            this.Controls.Add(this.pnlBkash);
             this.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
             this.Name = "SettingsPage";
@@ -374,6 +439,8 @@
             this.pnlPricing.PerformLayout();
             this.pnlPassword.ResumeLayout(false);
             this.pnlPassword.PerformLayout();
+            this.pnlBkash.ResumeLayout(false);
+            this.pnlBkash.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -407,5 +474,10 @@
         private System.Windows.Forms.Label lblConfirmPassword;
         private System.Windows.Forms.TextBox txtConfirmPassword;
         private System.Windows.Forms.Button btnChangePassword;
+        private System.Windows.Forms.Panel pnlBkash;
+        private System.Windows.Forms.Label lblBkashTitle;
+        private System.Windows.Forms.Label lblBkashHelp;
+        private System.Windows.Forms.TextBox txtBkashNumber;
+        private System.Windows.Forms.Button btnSaveBkashNumber;
     }
 }

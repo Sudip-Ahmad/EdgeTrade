@@ -5,6 +5,9 @@
    (localdb)\MSSQLLocalDB. Every demo account uses the password: 1234
    ===================================================================== */
 
+SET QUOTED_IDENTIFIER ON; /* needed by the unique index on Trades.BkashTrxId */
+GO
+
 USE master;
 GO
 
@@ -41,6 +44,8 @@ CREATE TABLE dbo.Users
     Role          NVARCHAR(10)   NOT NULL DEFAULT 'Trader' CHECK (Role IN ('Trader', 'Admin')),
     Status        NVARCHAR(10)   NOT NULL DEFAULT 'Active' CHECK (Status IN ('Active', 'Frozen')),
     BaseCurrency  CHAR(3)        NOT NULL DEFAULT 'BDT' REFERENCES dbo.Currencies(CurrencyCode),
+    BkashNumber   NVARCHAR(11)   NULL     /* where buyers send bKash payments; empty = cannot be paid by bKash */
+                  CHECK (BkashNumber LIKE '01[3-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'),
     CreatedAt     DATETIME       NOT NULL DEFAULT GETDATE()
 );
 
@@ -75,7 +80,9 @@ CREATE TABLE dbo.Orders
 
 /* 5. Trades: created when someone takes an ad. Money is held by EdgeTrade until
       the seller confirms the payment and an admin approves it.
-      AwaitingSeller -> AwaitingAdmin -> Completed   (or Rejected = everyone refunded) */
+      AwaitingSeller -> AwaitingAdmin -> Completed   (or Rejected = everyone refunded)
+      If the buyer pays by bKash, the money goes to the seller outside EdgeTrade,
+      so only the seller's side is held and the transaction ID is saved here. */
 CREATE TABLE dbo.Trades
 (
     TradeId        INT IDENTITY(1,1) PRIMARY KEY,
@@ -92,8 +99,14 @@ CREATE TABLE dbo.Trades
                    CHECK (Status IN ('AwaitingSeller', 'AwaitingAdmin', 'Completed', 'Rejected')),
     CreatedAt      DATETIME       NOT NULL DEFAULT GETDATE(),
     ReviewedAt     DATETIME       NULL,
+    PaymentMethod  NVARCHAR(10)   NOT NULL DEFAULT 'Wallet' CHECK (PaymentMethod IN ('Wallet', 'bKash')),
+    BkashTrxId     NVARCHAR(10)   NULL,   /* bKash trades only */
+    CONSTRAINT CK_Trades_Bkash CHECK (PaymentMethod = 'Wallet' OR (PriceCurrency = 'BDT' AND BkashTrxId IS NOT NULL)),
     CONSTRAINT CK_Trades_NoSelfTrade CHECK (BuyerId <> SellerId)
 );
+
+/* The same bKash payment can never be used for two trades. */
+CREATE UNIQUE INDEX UX_Trades_BkashTrxId ON dbo.Trades (BkashTrxId) WHERE BkashTrxId IS NOT NULL;
 
 /* 6. Deposits wait for an admin before the money reaches the wallet. Withdrawals are instant. */
 CREATE TABLE dbo.Transfers
@@ -167,6 +180,9 @@ INSERT INTO dbo.Users (FullName, Username, Email, PasswordHash, Role, BaseCurren
     (N'Farhana Kabir',          N'farhana', N'farhana@edgetrade.local', @pwd, 'Trader', 'BDT'),
     (N'Mehedi Hasan',           N'mehedi',  N'mehedi@edgetrade.local',  @pwd, 'Trader', 'BDT'),
     (N'Arif Hossain',           N'arif',    N'arif@edgetrade.local',    @pwd, 'Trader', 'GBP');
+
+/* Made-up bKash numbers for the demo traders: 01700000002, 01700000003 ... */
+UPDATE dbo.Users SET BkashNumber = CONCAT('0170000000', UserId) WHERE Role = 'Trader';
 
 /* Every user gets a wallet in every currency. */
 INSERT INTO dbo.Wallets (UserId, CurrencyCode)

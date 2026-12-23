@@ -168,8 +168,8 @@ namespace EdgeTrade.Forms
             {
                 if (takeAd.ShowDialog(this) == DialogResult.OK)
                 {
-                    MessageBox.Show("Trade T-" + takeAd.TradeId + " opened.\n\nThe money is held by EdgeTrade until the seller " +
-                                    "confirms the payment and an admin approves it. You can follow it in My orders & trades.",
+                    MessageBox.Show("Trade T-" + takeAd.TradeId + " opened.\n\nIt is on hold until the seller confirms the payment " +
+                                    "and an admin approves it. You can follow it in My orders & trades.",
                                     "Trade opened", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     LoadAds();
                     RefreshMainWindow();
