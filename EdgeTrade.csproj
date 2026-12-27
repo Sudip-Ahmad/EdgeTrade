@@ -217,7 +217,7 @@
   <ItemGroup>
     <None Include="App.config" />
     <None Include="app.manifest" />
-    <None Include="setup.sql" />
+    <None Include="database\setup.sql" />
     <Content Include="Assets\EdgeTrade.ico" />
     <Content Include="Assets\Logo.png" />
   </ItemGroup>

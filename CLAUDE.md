@@ -3,7 +3,7 @@
 ## 1. Environment & Technical Constraints
 - **Project:** EdgeTrade — Peer-to-Peer (P2P) Foreign Exchange Marketplace, a Windows Forms desktop app.
 - **Target Framework:** .NET Framework 4.8 (strictly C# 7.3 syntax: traditional block namespaces, NO file-scoped namespaces, NO nullable annotations `?`, NO `record` types).
-- **Database:** SQL Server LocalDB (`(localdb)\MSSQLLocalDB`), database `EdgeTradeDB`, created and reset by `setup.sql`. Connection string name `EdgeTradeDB` in `App.config`.
+- **Database:** SQL Server LocalDB (`(localdb)\MSSQLLocalDB`), database `EdgeTradeDB`, created and reset by `database/setup.sql`. Connection string name `EdgeTradeDB` in `App.config`.
 - **Data access:** pure ADO.NET (`System.Data.SqlClient` + `System.Configuration`). Do NOT use Entity Framework or any NuGet package.
 - **Built-in libraries only:** `System.Net.Http`, `System.Web.Extensions` (`JavaScriptSerializer`), `System.Security.Cryptography`, `System.Windows.Forms.DataVisualization` (Chart control).
 
@@ -20,7 +20,8 @@ Namespace root `EdgeTrade`; one sub-namespace per folder.
   - admin pages (`UserControl`): `DashboardPage`, `ApprovalsPage`, `UsersPage`, `MarketSettingsPage`;
   - dialogs (`ShowDialog` + `DialogResult`): `PostAdForm`, `TakeAdForm`, `DepositForm`, `WithdrawForm`.
 - `Assets/` and `Properties/Resources.resx` — `Logo.png` and `EdgeTrade.ico`, embedded resources.
-- Docs at the root: `README.md`, `EdgeTrade_Defense_Guideline.md`, `EdgeTrade_Project_Proposal_Report.docx/.pdf`, `Schema_Diagram.png`, `UI_Navigation_Diagram.png`.
+- `database/setup.sql` — creates the database, tables and demo data.
+- `docs/` — `Project_Report.docx/.pdf`, `EdgeTrade_Defense_Guideline.md`, `diagrams/` (`Schema_Diagram.png`, `UI_Navigation_Diagram.png`), `screenshots/` (used by `README.md`, which stays at the root).
 
 ## 3. UI Rules
 - Build every screen in the Visual Studio designer. Layout lives in `InitializeComponent()`; each button is wired there (`btnX.Click += new System.EventHandler(this.btnX_Click)`) to one `btnX_Click` handler in the `.cs` file.

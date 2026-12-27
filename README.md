@@ -3,14 +3,87 @@
 A P2P foreign exchange marketplace in plain Windows Forms (.NET Framework 4.8, C# 7.3, ADO.NET, SQL Server LocalDB).
 Every screen is a normal Windows Forms designer form, so double-clicking any button in Visual Studio leads straight to the code it runs.
 
+## Features
+
+### Sign in and register
+
+The splash screen loads the live exchange rates, then the login window opens. A new trader picks their own pricing currency when registering.
+
+<img src="docs/screenshots/02_login.png" alt="Login window with live rates" width="720">
+
+<img src="docs/screenshots/01_splash.png" alt="Splash screen" width="340"> <img src="docs/screenshots/03_register.png" alt="Register window" width="300">
+
+### P2P marketplace
+
+Traders browse Buy and Sell ads, filter them by currency and see how far each price is from the live rate. They can post their own ad within the allowed price band.
+
+<img src="docs/screenshots/04_marketplace_buy.png" alt="Marketplace, buying" width="720">
+
+<img src="docs/screenshots/05_marketplace_sell.png" alt="Marketplace, selling" width="720">
+
+### Post an ad, or take one (wallet or bKash)
+
+<img src="docs/screenshots/06_post_ad.png" alt="Post an ad" width="270"> <img src="docs/screenshots/07_take_ad_wallet.png" alt="Take an ad, paying from the wallet" width="270"> <img src="docs/screenshots/08_take_ad_bkash.png" alt="Take an ad, paying by bKash" width="230">
+
+### Wallets with escrow
+
+One wallet per currency. Money locked by ads and open trades is shown separately as escrow. Deposits need an admin's approval.
+
+<img src="docs/screenshots/09_wallets.png" alt="Wallets page" width="720">
+
+<img src="docs/screenshots/10_deposit.png" alt="Deposit request" width="300"> <img src="docs/screenshots/11_withdraw.png" alt="Withdraw" width="300">
+
+### My orders and trades
+
+Traders cancel their ads here, and sellers confirm that a payment arrived.
+
+<img src="docs/screenshots/12_my_orders_and_trades.png" alt="My orders and trades page" width="720">
+
+### Analytics
+
+A 7- or 30-day rate chart, a currency converter and a cross-rate matrix.
+
+<img src="docs/screenshots/13_analytics_chart.png" alt="Rate chart" width="720">
+
+<img src="docs/screenshots/14_analytics_converter_matrix.png" alt="Currency converter and cross-rate matrix" width="720">
+
+### History and settings
+
+<img src="docs/screenshots/15_history.png" alt="History page" width="720">
+
+<img src="docs/screenshots/16_trader_settings.png" alt="Trader settings page" width="720">
+
+### Admin side
+
+Admins see the platform totals, approve or reject trades and deposits, freeze or unfreeze users, and set the price band and the fee.
+
+<img src="docs/screenshots/17_admin_dashboard.png" alt="Admin dashboard" width="720">
+
+<img src="docs/screenshots/18_admin_approvals.png" alt="Approvals page" width="720">
+
+<img src="docs/screenshots/19_admin_users.png" alt="Users page" width="720">
+
+<img src="docs/screenshots/20_admin_market_settings.png" alt="Market settings page" width="720">
+
 ## Run it
 
-1. Open `setup.sql` in Visual Studio (or SSMS), connect to `(localdb)\MSSQLLocalDB` and run it.
+1. Open `database/setup.sql` in Visual Studio (or SSMS), connect to `(localdb)\MSSQLLocalDB` and run it.
    It creates the database `EdgeTradeDB` with demo data. Run it again any time to reset.
 2. Open `EdgeTrade.sln` and press **F5**.
 3. Sign in. Every demo account has the password `1234`:
    - `admin` (admin)
    - `rafiq`, `tanvir`, `nusrat`, `farhana`, `mehedi`, `arif` (traders)
+
+## Documents
+
+| File | What it is |
+|---|---|
+| [`docs/Project_Report.pdf`](docs/Project_Report.pdf) | The project report ([Word version](docs/Project_Report.docx)) |
+| [`docs/diagrams/UI_Navigation_Diagram.png`](docs/diagrams/UI_Navigation_Diagram.png) | UI navigation diagram |
+| [`docs/diagrams/Schema_Diagram.png`](docs/diagrams/Schema_Diagram.png) | SQL schema diagram |
+| [`docs/screenshots/`](docs/screenshots) | A picture of every screen |
+| [`docs/EdgeTrade_Defense_Guideline.md`](docs/EdgeTrade_Defense_Guideline.md) | How the code works, step by step |
+| [`database/setup.sql`](database/setup.sql) | Creates the database, all tables and the demo data |
 
 ## Where things are
 

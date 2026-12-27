@@ -189,9 +189,9 @@ This is the order you would build EdgeTrade in. Each step lists the files and wh
 * Folders: `Models/`, `Data/`, `Services/`, `Utils/`, `Controls/`, `Forms/`, `Properties/` (logo and icon resources),
   `Assets/`.
 
-## Step 1 — Database design (`setup.sql` → `EdgeTradeDB`)
+## Step 1 — Database design (`database/setup.sql` → `EdgeTradeDB`)
 
-`setup.sql` deletes and recreates the database, creates the tables, and fills them with demo data. Run it again any
+`database/setup.sql` deletes and recreates the database, creates the tables, and fills them with demo data. Run it again any
 time to reset everything.
 
 ### 1.1 The 8 tables
@@ -523,7 +523,7 @@ Each entry says what the feature is, where it is used, and why.
 
 ## 4.0 Setup checklist (10 minutes before the demo)
 
-1. Reset the demo data: open `setup.sql` in Visual Studio (SQL Server Object Explorer) or SSMS and run it against
+1. Reset the demo data: open `database/setup.sql` in Visual Studio (SQL Server Object Explorer) or SSMS and run it against
    `(localdb)\MSSQLLocalDB`. You then have 2 pending deposits and fresh balances.
    **The server must be the one in `App.config`:** if `Data Source` there is `localhost`, run `setup.sql` on `localhost`.
 2. Make sure the laptop is online. If it is not, the app still works, but shows **OFFLINE**; say that this is the
