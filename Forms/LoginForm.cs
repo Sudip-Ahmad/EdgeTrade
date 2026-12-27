@@ -27,7 +27,7 @@ namespace EdgeTrade.Forms
                     await Rates.RefreshAsync();   // the splash screen normally did this already
                 }
                 dgvRates.DataSource = new CurrencyRepository().GetCurrencies();
-                lblRatesStatus.Text = Rates.IsLive ? "● open.er-api.com · LIVE" : "● OFFLINE · saved rates";
+                lblRatesStatus.Text = Rates.IsLive ? "● · LIVE" : "● OFFLINE · saved rates";
                 lblRatesStatus.ForeColor = Rates.IsLive ? AppColors.Buy : AppColors.Offline;
             }
             catch (SqlException)
@@ -107,6 +107,11 @@ namespace EdgeTrade.Forms
                     lblError.Text = "Account created. You can sign in now.";
                 }
             }
+        }
+
+        private void txtPassword_TextChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

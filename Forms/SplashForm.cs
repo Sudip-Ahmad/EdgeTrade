@@ -275,5 +275,10 @@ namespace EdgeTrade.Forms
                 g.DrawArc(shine, RectangleF.Inflate(face, -width * 0.03f, -diameter * 0.03f), 200, 70);
             }
         }
+
+        private void SplashForm_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

@@ -56,5 +56,10 @@ namespace EdgeTrade.Forms
             lblError.Text = message;
             field.Focus();
         }
+
+        private void txtPassword_TextChanged(object sender, EventArgs e)
+        {
+
+        }
     }
 }

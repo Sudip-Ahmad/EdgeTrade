@@ -21,7 +21,7 @@ Namespace root `EdgeTrade`; one sub-namespace per folder.
   - dialogs (`ShowDialog` + `DialogResult`): `PostAdForm`, `TakeAdForm`, `DepositForm`, `WithdrawForm`.
 - `Assets/` and `Properties/Resources.resx` — `Logo.png` and `EdgeTrade.ico`, embedded resources.
 - `database/setup.sql` — creates the database, tables and demo data.
-- `docs/` — `Project_Report.docx/.pdf`, `EdgeTrade_Defense_Guideline.md`, `diagrams/` (`schema-diagram.png`, `ui-navigation-diagram.png`), `screenshots/` (used by `README.md`, which stays at the root).
+- `docs/` — `Project_Report.docx/.pdf`, `diagrams/` (`schema-diagram.png`, `ui-navigation-diagram.png`), `screenshots/` (used by `README.md`, which stays at the root).
 
 ## 3. UI Rules
 - Build every screen in the Visual Studio designer. Layout lives in `InitializeComponent()`; each button is wired there (`btnX.Click += new System.EventHandler(this.btnX_Click)`) to one `btnX_Click` handler in the `.cs` file.

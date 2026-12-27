@@ -101,7 +101,6 @@ Admins see the platform totals, approve or reject trades and deposits, freeze or
 | [`docs/diagrams/ui-navigation-diagram.png`](docs/diagrams/ui-navigation-diagram.png) | UI navigation diagram |
 | [`docs/diagrams/schema-diagram.png`](docs/diagrams/schema-diagram.png) | SQL schema diagram |
 | [`docs/screenshots/`](docs/screenshots) | A picture of every screen |
-| [`docs/EdgeTrade_Defense_Guideline.md`](docs/EdgeTrade_Defense_Guideline.md) | How the code works, step by step |
 | [`database/setup.sql`](database/setup.sql) | Creates the database, all tables and the demo data |
 
 ## Where things are
