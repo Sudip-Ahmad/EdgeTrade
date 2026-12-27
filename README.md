@@ -3,67 +3,86 @@
 A P2P foreign exchange marketplace in plain Windows Forms (.NET Framework 4.8, C# 7.3, ADO.NET, SQL Server LocalDB).
 Every screen is a normal Windows Forms designer form, so double-clicking any button in Visual Studio leads straight to the code it runs.
 
+## Team
+
+| Name | ID | Main work | Contribution |
+|---|---|---|---|
+| Sudip Ahmad | 25-63617-3 | Core app, escrow, live rates, analytics, admin pages | __% |
+| Maruf Ahmed | 25-63699-3 | bKash payment: screens, checks and database rules | __% |
+
 ## Features
 
 ### Sign in and register
 
 The splash screen loads the live exchange rates, then the login window opens. A new trader picks their own pricing currency when registering.
 
-<img src="docs/screenshots/02_login.png" alt="Login window with live rates" width="720">
+<img src="docs/screenshots/02-login.png" alt="Login window with live rates" width="720">
 
-<img src="docs/screenshots/01_splash.png" alt="Splash screen" width="340"> <img src="docs/screenshots/03_register.png" alt="Register window" width="300">
+<img src="docs/screenshots/01-splash.png" alt="Splash screen" width="340"> <img src="docs/screenshots/03-register.png" alt="Register window" width="300">
 
 ### P2P marketplace
 
-Traders browse Buy and Sell ads, filter them by currency and see how far each price is from the live rate. They can post their own ad within the allowed price band.
+Traders browse Buy and Sell ads and see how far each price is from the live rate. They can search by trader or currency, and filter by currency, trader experience, distance from the live rate and minimum amount. They can post their own ad within the allowed price band.
 
-<img src="docs/screenshots/04_marketplace_buy.png" alt="Marketplace, buying" width="720">
+<img src="docs/screenshots/04-marketplace-buy.png" alt="Marketplace, buying" width="720">
 
-<img src="docs/screenshots/05_marketplace_sell.png" alt="Marketplace, selling" width="720">
+<img src="docs/screenshots/21-marketplace-filters.png" alt="Search and filters in use" width="720">
+
+<img src="docs/screenshots/05-marketplace-sell.png" alt="Marketplace, selling" width="720">
 
 ### Post an ad, or take one (wallet or bKash)
 
-<img src="docs/screenshots/06_post_ad.png" alt="Post an ad" width="270"> <img src="docs/screenshots/07_take_ad_wallet.png" alt="Take an ad, paying from the wallet" width="270"> <img src="docs/screenshots/08_take_ad_bkash.png" alt="Take an ad, paying by bKash" width="230">
+<img src="docs/screenshots/06-post-ad.png" alt="Post an ad" width="270"> <img src="docs/screenshots/07-take-ad-wallet.png" alt="Take an ad, paying from the wallet" width="270"> <img src="docs/screenshots/08-take-ad-bkash.png" alt="Take an ad, paying by bKash" width="230">
 
 ### Wallets with escrow
 
 One wallet per currency. Money locked by ads and open trades is shown separately as escrow. Deposits need an admin's approval.
 
-<img src="docs/screenshots/09_wallets.png" alt="Wallets page" width="720">
+<img src="docs/screenshots/09-wallets.png" alt="Wallets page" width="720">
 
-<img src="docs/screenshots/10_deposit.png" alt="Deposit request" width="300"> <img src="docs/screenshots/11_withdraw.png" alt="Withdraw" width="300">
+<img src="docs/screenshots/10-deposit.png" alt="Deposit request" width="300"> <img src="docs/screenshots/11-withdraw.png" alt="Withdraw" width="300">
 
 ### My orders and trades
 
 Traders cancel their ads here, and sellers confirm that a payment arrived.
 
-<img src="docs/screenshots/12_my_orders_and_trades.png" alt="My orders and trades page" width="720">
+<img src="docs/screenshots/12-my-orders-and-trades.png" alt="My orders and trades page" width="720">
 
 ### Analytics
 
 A 7- or 30-day rate chart, a currency converter and a cross-rate matrix.
 
-<img src="docs/screenshots/13_analytics_chart.png" alt="Rate chart" width="720">
+<img src="docs/screenshots/13-analytics-chart.png" alt="Rate chart" width="720">
 
-<img src="docs/screenshots/14_analytics_converter_matrix.png" alt="Currency converter and cross-rate matrix" width="720">
+<img src="docs/screenshots/14-analytics-converter-matrix.png" alt="Currency converter and cross-rate matrix" width="720">
 
 ### History and settings
 
-<img src="docs/screenshots/15_history.png" alt="History page" width="720">
+<img src="docs/screenshots/15-history.png" alt="History page" width="720">
 
-<img src="docs/screenshots/16_trader_settings.png" alt="Trader settings page" width="720">
+<img src="docs/screenshots/16-trader-settings.png" alt="Trader settings page" width="720">
 
 ### Admin side
 
 Admins see the platform totals, approve or reject trades and deposits, freeze or unfreeze users, and set the price band and the fee.
 
-<img src="docs/screenshots/17_admin_dashboard.png" alt="Admin dashboard" width="720">
+<img src="docs/screenshots/17-admin-dashboard.png" alt="Admin dashboard" width="720">
 
-<img src="docs/screenshots/18_admin_approvals.png" alt="Approvals page" width="720">
+<img src="docs/screenshots/18-admin-approvals.png" alt="Approvals page" width="720">
 
-<img src="docs/screenshots/19_admin_users.png" alt="Users page" width="720">
+<img src="docs/screenshots/19-admin-users.png" alt="Users page" width="720">
 
-<img src="docs/screenshots/20_admin_market_settings.png" alt="Market settings page" width="720">
+<img src="docs/screenshots/20-admin-market-settings.png" alt="Market settings page" width="720">
+
+## Diagrams
+
+**UI navigation**
+
+<img src="docs/diagrams/ui-navigation-diagram.png" alt="UI navigation diagram" width="720">
+
+**SQL schema**
+
+<img src="docs/diagrams/schema-diagram.png" alt="SQL schema diagram" width="720">
 
 ## Run it
 
@@ -79,8 +98,8 @@ Admins see the platform totals, approve or reject trades and deposits, freeze or
 | File | What it is |
 |---|---|
 | [`docs/Project_Report.pdf`](docs/Project_Report.pdf) | The project report ([Word version](docs/Project_Report.docx)) |
-| [`docs/diagrams/UI_Navigation_Diagram.png`](docs/diagrams/UI_Navigation_Diagram.png) | UI navigation diagram |
-| [`docs/diagrams/Schema_Diagram.png`](docs/diagrams/Schema_Diagram.png) | SQL schema diagram |
+| [`docs/diagrams/ui-navigation-diagram.png`](docs/diagrams/ui-navigation-diagram.png) | UI navigation diagram |
+| [`docs/diagrams/schema-diagram.png`](docs/diagrams/schema-diagram.png) | SQL schema diagram |
 | [`docs/screenshots/`](docs/screenshots) | A picture of every screen |
 | [`docs/EdgeTrade_Defense_Guideline.md`](docs/EdgeTrade_Defense_Guideline.md) | How the code works, step by step |
 | [`database/setup.sql`](database/setup.sql) | Creates the database, all tables and the demo data |

@@ -137,11 +137,11 @@ bKash see 6.7). A trade takes **three clicks by three different people** before 
 
 ```
 STEP 1 — rafiq (buyer) opens the trade
-1. Marketplace row button "Buy USD"  → MarketplacePage.dgvAds_CellContentClick   (Forms/MarketplacePage.cs:159)
+1. Marketplace row button "Buy USD"  → MarketplacePage.dgvAds_CellContentClick   (Forms/MarketplacePage.cs:192)
       └─ opens TakeAdForm(orderId) with ShowDialog
 2. "Buy USD" (btnConfirm) → TakeAdForm.btnConfirm_Click                         (Forms/TakeAdForm.cs:173)
       └─ Validator.TryReadAmount(text, 2 decimals)
-      └─ OrderRepository.TakeOrder(orderId, rafiq, 100, null)                   (Data/OrderRepository.cs:110)
+      └─ OrderRepository.TakeOrder(orderId, rafiq, 100, null)                   (Data/OrderRepository.cs:113)
            Db.RunInTransaction — ONE SqlTransaction:
            a. SELECT the ad WITH (UPDLOCK)         (nobody else can take it until we finish)
            b. Order.FromRow → a SellOrder object    (Models: factory method)
@@ -426,7 +426,7 @@ the other changes 0 rows, and the code throws `InsufficientFundsException`. Mone
 |---|---|
 | `LoginForm` | Sign in; live rates table; link to `RegisterForm`. |
 | `TraderForm` | Trader window: menu, sidebar (name, portfolio value, rates), status bar. |
-| `MarketplacePage` | Buy/Sell switch, currency chips, min-amount filter, ads table with avatars and a Buy/Sell button per row. |
+| `MarketplacePage` | Buy/Sell switch, search box, currency chips, three drop-down filters, min-amount filter, ads table with avatars and a Buy/Sell button per row. |
 | `WalletsPage` | Total / Available / In escrow cards; one row per currency; Deposit, Withdraw. |
 | `MyOrdersPage` | My ads (Cancel selected ad) and my trades (Confirm payment received). |
 | `AnalyticsPage` | Rate chart (7D/30D), converter, cross-rate matrix. Scrolls. |
@@ -472,7 +472,7 @@ Each entry says what the feature is, where it is used, and why.
 * `Dictionary<string, decimal>`: the rates (`code → BDT value`) in `Rates`, `LiveRateService`, `CurrencyRepository`.
 * `List<string>`: the currency codes in `AnalyticsPage`.
 * `DataTable` / `DataRow` / `DataRowView`: every query result. A grid row's data is `(DataRowView)row.DataBoundItem`.
-* `DataView.RowFilter`: the Marketplace "Min. amount" filter (`"RemainingQuantity >= 100"`), done in memory.
+* `DataView.RowFilter`: the Marketplace trader, price and "Min. amount" filters (e.g. `"RemainingQuantity >= 100"`), done in memory.
 
 ## 3.3 ADO.NET & SQL Server (`System.Data.SqlClient`)
 
@@ -768,37 +768,43 @@ table.
 ## 5.5 Marketplace (`Forms/MarketplacePage.cs`)
 
 #### Buy | Sell switch (**reads the database**)
-`btnBuyTab_Click` (107) / `btnSellTab_Click` (122) set `_adSide` ("Sell" ads or "Buy" ads), recolour the switch
-(mint / coral), then `LoadAds()` (69).
+`btnBuyTab_Click` (129) / `btnSellTab_Click` (144) set `_adSide` ("Sell" ads or "Buy" ads), recolour the switch
+(mint / coral), then `LoadAds()` (72).
 
 **SQL** (`OrderRepository.GetOrderBook`): **R** `SELECT … FROM dbo.Orders o JOIN Users u JOIN Currencies c JOIN
 Currencies p WHERE o.Side = @Side AND o.PriceCurrency = @PriceCurrency AND o.Status = 'Open' AND u.Status = 'Active'
-AND (@Currency IS NULL OR o.Currency = @Currency) ORDER BY …`. It also calculates `VsLive` and each advertiser's
+AND (@Currency IS NULL OR o.Currency = @Currency) AND (u.FullName LIKE '%' + @Search + '%' OR …) ORDER BY …`. It also calculates `VsLive` and each advertiser's
 completed/rejected trade counts.
 
 #### Currency chips and the currency drop-down
-`chip_Click` (143) sets `cboCurrency.SelectedItem` to the chip's `Tag`; `cboCurrency_SelectedIndexChanged` (137) calls
+`chip_Click` (165) sets `cboCurrency.SelectedItem` to the chip's `Tag`; `cboCurrency_SelectedIndexChanged` (159) calls
 `LoadAds()`. The chip for your own pricing currency is hidden.
 
-#### Min. amount box (**UI only**)
-`txtMinAmount_TextChanged` (148) → `LoadAds()`; the filter is `DataView.RowFilter` in memory.
+#### Search box (**reads the database**)
+`txtSearch_TextChanged` (175) → `LoadAds()`. The text goes to `GetOrderBook` as `@Search`, and the SQL looks for it with
+`LIKE` in the trader's name and username and in the currency code and name. It is a parameter, so SQL injection does nothing.
+
+#### Min. amount box, trader and price drop-downs (**filter in memory**)
+`txtMinAmount_TextChanged` (170) and `cboFilter_SelectionChangeCommitted` (181, shared by `cboTrader` and `cboPrice`) call
+`LoadAds()`. `BuildRowFilter()` (103) joins the conditions into one `DataView.RowFilter`, e.g.
+`"CompletedTrades >= 1 AND VsLive >= -1 AND VsLive <= 1 AND RemainingQuantity >= 100"`.
 
 #### Refresh
-`btnRefresh_Click` (153) → `LoadAds()`.
+`btnRefresh_Click` (186) → `LoadAds()`.
 
 #### My ads
-`btnMyAds_Click` (192) → `((TraderForm)ParentForm).ShowMyOrders()`.
+`btnMyAds_Click` (225) → `((TraderForm)ParentForm).ShowMyOrders()`.
 
 #### + Post ad
-`btnPostAd_Click` (180) opens `PostAdForm` (5.6). On OK: `LoadAds()` and refresh the sidebar.
+`btnPostAd_Click` (213) opens `PostAdForm` (5.6). On OK: `LoadAds()` and refresh the sidebar.
 
 #### Buy USD / Sell USD (button in each row)
-`dgvAds_CellContentClick` (159) checks the click was on `colAction`, reads the hidden `OrderId`, and opens
+`dgvAds_CellContentClick` (192) checks the click was on `colAction`, reads the hidden `OrderId`, and opens
 `TakeAdForm(orderId)` (5.7). On OK: MessageBox "Trade T-n opened…", `LoadAds()`, refresh the sidebar.
 
 #### How the rows look (no click)
-`dgvAds_CellFormatting` (218) turns the price into "125.01 BDT" and the button text into "Buy USD".
-`dgvAds_CellPainting` (246) draws the avatar, the "vs. live" pill, the two-line availability and the rounded button.
+`dgvAds_CellFormatting` (251) turns the price into "125.01 BDT" and the button text into "Buy USD".
+`dgvAds_CellPainting` (279) draws the avatar, the "vs. live" pill, the two-line availability and the rounded button.
 
 ## 5.6 Post ad (`Forms/PostAdForm.cs`)
 
@@ -811,7 +817,7 @@ allowed range and "This ad will lock …", calculated with a temporary `SellOrde
 
 #### Post ad
 * **Code:** `btnPostAd_Click` (118).
-* **Steps:** `TryReadAmount` (2 decimals for quantity, 4 for price) → `OrderRepository.PostOrder` (45).
+* **Steps:** `TryReadAmount` (2 decimals for quantity, 4 for price) → `OrderRepository.PostOrder` (48).
 * **SQL:** **R** `SELECT PriceBandPct, FeePct FROM Settings`; **R** two `SELECT RateToBdt FROM Currencies`; band
   check; **W** guarded `UPDATE Wallets` (Lock); **W** `INSERT INTO dbo.Orders … SELECT SCOPE_IDENTITY()`.
 * **Transaction:** yes.
@@ -837,7 +843,7 @@ error instead. The choice is hidden when selling, or when the ad is not priced i
 are the seller).
 
 #### Buy USD / Sell USD (btnConfirm)
-* **Code:** `btnConfirm_Click` (173) → `OrderRepository.TakeOrder` (110).
+* **Code:** `btnConfirm_Click` (173) → `OrderRepository.TakeOrder` (113).
 * **SQL, in order:** **R** `SELECT * FROM Orders WITH (UPDLOCK)`; **R** settings; **W** guarded `UPDATE Wallets`
   (taker's money → Escrow; skipped for bKash); **W** `UPDATE Orders SET RemainingQuantity = @Left, EscrowAmount = EscrowAmount - @Used,
   Status = CASE WHEN @Left = 0 THEN 'Filled' ELSE 'Open' END`; **W** `INSERT INTO dbo.Trades (… 'AwaitingSeller')` with `PaymentMethod` and `BkashTrxId`.
@@ -884,7 +890,7 @@ On opening, `LoadData` (28): **R** `GetMyOrders` and **R** `GetMyTrades`.
 
 #### Cancel selected ad
 * **Code:** `btnCancelAd_Click` (35): select a row, check it is Open, Yes/No confirmation →
-  `OrderRepository.CancelOrder` (81).
+  `OrderRepository.CancelOrder` (84).
 * **SQL:** **R** `SELECT * FROM Orders WITH (UPDLOCK) WHERE OrderId = @OrderId AND UserId = @UserId AND Status =
   'Open'`; **W** `UPDATE Wallets` (Release: Escrow → Available); **W** `UPDATE Orders SET Status = 'Cancelled',
   EscrowAmount = 0`.
@@ -1025,7 +1031,7 @@ open ads plus the money in its held trades. The test program checks this after e
 
 | Step | Method | File:line |
 |---|---|---|
-| Take an ad | `OrderRepository.TakeOrder` | `Data/OrderRepository.cs:110` |
+| Take an ad | `OrderRepository.TakeOrder` | `Data/OrderRepository.cs:113` |
 | Confirm | `TradeRepository.ConfirmPayment` | `Data/TradeRepository.cs:41` |
 | Approve | `AdminRepository.ApproveTrade` | `Data/AdminRepository.cs:63` |
 | Reject | `AdminRepository.RejectTrade` | `Data/AdminRepository.cs:101` |

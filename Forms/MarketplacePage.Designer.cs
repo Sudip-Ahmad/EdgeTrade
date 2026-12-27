@@ -53,8 +53,12 @@
             this.btnChipINR = new System.Windows.Forms.Button();
             this.btnChipMYR = new System.Windows.Forms.Button();
             this.cboCurrency = new System.Windows.Forms.ComboBox();
+            this.lblSearch = new System.Windows.Forms.Label();
+            this.txtSearch = new System.Windows.Forms.TextBox();
             this.lblMinAmount = new System.Windows.Forms.Label();
             this.txtMinAmount = new System.Windows.Forms.TextBox();
+            this.cboTrader = new System.Windows.Forms.ComboBox();
+            this.cboPrice = new System.Windows.Forms.ComboBox();
             this.lblBenchmark = new System.Windows.Forms.Label();
             this.btnRefresh = new System.Windows.Forms.Button();
             this.pnlAds = new System.Windows.Forms.Panel();
@@ -187,14 +191,18 @@
             this.pnlFilters.Controls.Add(this.pnlSideSwitch);
             this.pnlFilters.Controls.Add(this.flpChips);
             this.pnlFilters.Controls.Add(this.cboCurrency);
+            this.pnlFilters.Controls.Add(this.lblSearch);
+            this.pnlFilters.Controls.Add(this.txtSearch);
             this.pnlFilters.Controls.Add(this.lblMinAmount);
             this.pnlFilters.Controls.Add(this.txtMinAmount);
+            this.pnlFilters.Controls.Add(this.cboTrader);
+            this.pnlFilters.Controls.Add(this.cboPrice);
             this.pnlFilters.Controls.Add(this.lblBenchmark);
             this.pnlFilters.Controls.Add(this.btnRefresh);
             this.pnlFilters.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
             this.pnlFilters.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right));
             this.pnlFilters.Location = new System.Drawing.Point(0, 100);
-            this.pnlFilters.Size = new System.Drawing.Size(992, 120);
+            this.pnlFilters.Size = new System.Drawing.Size(992, 150);
             this.pnlFilters.Name = "pnlFilters";
             // 
             // pnlSideSwitch
@@ -444,12 +452,33 @@
             this.cboCurrency.Name = "cboCurrency";
             this.cboCurrency.SelectedIndexChanged += new System.EventHandler(this.cboCurrency_SelectedIndexChanged);
             // 
+            // lblSearch
+            // 
+            this.lblSearch.AutoSize = true;
+            this.lblSearch.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblSearch.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            this.lblSearch.Location = new System.Drawing.Point(18, 80);
+            this.lblSearch.Text = "Search";
+            this.lblSearch.Name = "lblSearch";
+            // 
+            // txtSearch
+            // 
+            this.txtSearch.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(29)))), ((int)(((byte)(18)))), ((int)(((byte)(54)))));
+            this.txtSearch.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.txtSearch.Font = new System.Drawing.Font("Segoe UI Variable Text", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtSearch.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.txtSearch.Location = new System.Drawing.Point(74, 76);
+            this.txtSearch.Size = new System.Drawing.Size(160, 27);
+            this.txtSearch.TabIndex = 14;
+            this.txtSearch.Name = "txtSearch";
+            this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
+            // 
             // lblMinAmount
             // 
             this.lblMinAmount.AutoSize = true;
             this.lblMinAmount.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblMinAmount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.lblMinAmount.Location = new System.Drawing.Point(18, 80);
+            this.lblMinAmount.Location = new System.Drawing.Point(250, 80);
             this.lblMinAmount.Text = "Min. amount";
             this.lblMinAmount.Name = "lblMinAmount";
             // 
@@ -459,18 +488,54 @@
             this.txtMinAmount.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.txtMinAmount.Font = new System.Drawing.Font("Segoe UI Variable Text", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.txtMinAmount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
-            this.txtMinAmount.Location = new System.Drawing.Point(106, 76);
-            this.txtMinAmount.Size = new System.Drawing.Size(106, 27);
-            this.txtMinAmount.TabIndex = 14;
+            this.txtMinAmount.Location = new System.Drawing.Point(336, 76);
+            this.txtMinAmount.Size = new System.Drawing.Size(90, 27);
+            this.txtMinAmount.TabIndex = 15;
             this.txtMinAmount.Name = "txtMinAmount";
             this.txtMinAmount.TextChanged += new System.EventHandler(this.txtMinAmount_TextChanged);
+            // 
+            // cboTrader
+            // 
+            this.cboTrader.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(29)))), ((int)(((byte)(18)))), ((int)(((byte)(54)))));
+            this.cboTrader.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboTrader.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.cboTrader.Font = new System.Drawing.Font("Segoe UI Variable Text", 10.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.cboTrader.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.cboTrader.FormattingEnabled = true;
+            this.cboTrader.Items.AddRange(new object[] {
+            "All traders",
+            "1 or more trades",
+            "2 or more trades"});
+            this.cboTrader.Location = new System.Drawing.Point(446, 76);
+            this.cboTrader.Size = new System.Drawing.Size(184, 27);
+            this.cboTrader.TabIndex = 16;
+            this.cboTrader.Name = "cboTrader";
+            this.cboTrader.SelectionChangeCommitted += new System.EventHandler(this.cboFilter_SelectionChangeCommitted);
+            // 
+            // cboPrice
+            // 
+            this.cboPrice.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(29)))), ((int)(((byte)(18)))), ((int)(((byte)(54)))));
+            this.cboPrice.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboPrice.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.cboPrice.Font = new System.Drawing.Font("Segoe UI Variable Text", 10.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.cboPrice.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.cboPrice.FormattingEnabled = true;
+            this.cboPrice.Items.AddRange(new object[] {
+            "Any price",
+            "Within 1% of live rate",
+            "Within 0.5% of live rate"});
+            this.cboPrice.Location = new System.Drawing.Point(644, 76);
+            this.cboPrice.Size = new System.Drawing.Size(184, 27);
+            this.cboPrice.TabIndex = 17;
+            this.cboPrice.Name = "cboPrice";
+            this.cboPrice.SelectionChangeCommitted += new System.EventHandler(this.cboFilter_SelectionChangeCommitted);
             // 
             // lblBenchmark
             // 
             this.lblBenchmark.AutoSize = true;
             this.lblBenchmark.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblBenchmark.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.lblBenchmark.Location = new System.Drawing.Point(230, 80);
+            this.lblBenchmark.Location = new System.Drawing.Point(18, 118);
             this.lblBenchmark.Text = "API benchmark";
             this.lblBenchmark.Name = "lblBenchmark";
             // 
@@ -486,7 +551,7 @@
             this.btnRefresh.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
             this.btnRefresh.Location = new System.Drawing.Point(872, 72);
             this.btnRefresh.Size = new System.Drawing.Size(104, 36);
-            this.btnRefresh.TabIndex = 15;
+            this.btnRefresh.TabIndex = 18;
             this.btnRefresh.Text = "Refresh";
             this.btnRefresh.UseVisualStyleBackColor = false;
             this.btnRefresh.Name = "btnRefresh";
@@ -499,8 +564,8 @@
             this.pnlAds.Controls.Add(this.dgvAds);
             this.pnlAds.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
             this.pnlAds.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right));
-            this.pnlAds.Location = new System.Drawing.Point(0, 236);
-            this.pnlAds.Size = new System.Drawing.Size(992, 504);
+            this.pnlAds.Location = new System.Drawing.Point(0, 266);
+            this.pnlAds.Size = new System.Drawing.Size(992, 474);
             this.pnlAds.Name = "pnlAds";
             // 
             // lblGridTitle
@@ -674,8 +739,12 @@
         private System.Windows.Forms.Button btnChipINR;
         private System.Windows.Forms.Button btnChipMYR;
         private System.Windows.Forms.ComboBox cboCurrency;
+        private System.Windows.Forms.Label lblSearch;
+        private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Label lblMinAmount;
         private System.Windows.Forms.TextBox txtMinAmount;
+        private System.Windows.Forms.ComboBox cboTrader;
+        private System.Windows.Forms.ComboBox cboPrice;
         private System.Windows.Forms.Label lblBenchmark;
         private System.Windows.Forms.Button btnRefresh;
         private System.Windows.Forms.Panel pnlAds;

@@ -10,7 +10,7 @@ namespace EdgeTrade.Models
     /// </summary>
     public abstract class User
     {
-        // ENCAPSULATION: other classes can read these, but only this class can change them.//brivo
+        // ENCAPSULATION: other classes can read these, but only this class can change them.
         public int UserId { get; private set; }
         public string FullName { get; private set; }
         public string Username { get; private set; }

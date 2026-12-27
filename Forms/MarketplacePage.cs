@@ -62,6 +62,9 @@ namespace EdgeTrade.Forms
             lblBadge.Text = "±" + _bandPct.ToString("0.0") + "% band  ·  " +
                             ((decimal)settings["FeePct"]).ToString("0.00") + "% fee";
 
+            cboTrader.SelectedIndex = 0;   // All traders
+            cboPrice.SelectedIndex = 0;    // Any price
+
             // Start on USD (or EUR when prices are in USD). This also calls LoadAds().
             cboCurrency.SelectedItem = PriceCurrency == "USD" ? "EUR" : "USD";
         }
@@ -69,14 +72,10 @@ namespace EdgeTrade.Forms
         private void LoadAds()
         {
             string currency = cboCurrency.SelectedIndex <= 0 ? null : (string)cboCurrency.SelectedItem;
-            DataTable ads = _orders.GetOrderBook(_adSide, PriceCurrency, currency);
+            DataTable ads = _orders.GetOrderBook(_adSide, PriceCurrency, currency, txtSearch.Text.Trim());
 
-            // Optional "Min. amount" filter: only ads with at least that much left.
             DataView view = ads.DefaultView;
-            decimal minimum;
-            view.RowFilter = decimal.TryParse(txtMinAmount.Text, out minimum) && minimum > 0
-                ? "RemainingQuantity >= " + minimum.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : "";
+            view.RowFilter = BuildRowFilter();
             dgvAds.DataSource = view;
 
             string what = currency ?? "currencies";
@@ -98,6 +97,29 @@ namespace EdgeTrade.Forms
                                     " – " + (live * (1 + _bandPct / 100)).ToString("N4");
             }
             HighlightChip(currency ?? "All");
+        }
+
+        /// <summary>The trader, price and "Min. amount" filters. They narrow the ads already loaded.</summary>
+        private string BuildRowFilter()
+        {
+            // The drop-down positions match the number of trades: 0 = all, 1 = 1 or more, 2 = 2 or more.
+            string filter = "CompletedTrades >= " + cboTrader.SelectedIndex;
+
+            if (cboPrice.SelectedIndex == 1)
+            {
+                filter += " AND VsLive >= -1 AND VsLive <= 1";
+            }
+            else if (cboPrice.SelectedIndex == 2)
+            {
+                filter += " AND VsLive >= -0.5 AND VsLive <= 0.5";
+            }
+
+            decimal minimum;
+            if (decimal.TryParse(txtMinAmount.Text, out minimum) && minimum > 0)
+            {
+                filter += " AND RemainingQuantity >= " + minimum.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return filter;
         }
 
         // ---------------------------------------------------------------
@@ -146,6 +168,17 @@ namespace EdgeTrade.Forms
         }
 
         private void txtMinAmount_TextChanged(object sender, EventArgs e)
+        {
+            LoadAds();
+        }
+
+        private void txtSearch_TextChanged(object sender, EventArgs e)
+        {
+            LoadAds();
+        }
+
+        /// <summary>The trader and price drop-downs.</summary>
+        private void cboFilter_SelectionChangeCommitted(object sender, EventArgs e)
         {
             LoadAds();
         }

@@ -10,9 +10,9 @@ namespace EdgeTrade.Data
         /// <summary>
         /// Open ads priced in <paramref name="priceCurrency"/>.
         /// side = "Sell" shows sellers (cheapest first), side = "Buy" shows buyers (highest first).
-        /// currency = null shows every currency.
+        /// currency = null shows every currency. search = "" shows every trader.
         /// </summary>
-        public DataTable GetOrderBook(string side, string priceCurrency, string currency)
+        public DataTable GetOrderBook(string side, string priceCurrency, string currency, string search)
         {
             return Db.Query(
                 "SELECT o.OrderId, u.Username AS Advertiser, u.FullName AS AdvertiserName, o.Currency, o.Price, o.PriceCurrency, " +
@@ -26,9 +26,12 @@ namespace EdgeTrade.Data
                 "JOIN dbo.Currencies p ON p.CurrencyCode = o.PriceCurrency " +
                 "WHERE o.Side = @Side AND o.PriceCurrency = @PriceCurrency AND o.Status = 'Open' " +
                 "  AND u.Status = 'Active' AND (@Currency IS NULL OR o.Currency = @Currency) " +
+                "  AND (u.FullName LIKE '%' + @Search + '%' OR u.Username LIKE '%' + @Search + '%' " +
+                "       OR o.Currency LIKE '%' + @Search + '%' OR c.CurrencyName LIKE '%' + @Search + '%') " +
                 "ORDER BY CASE WHEN @Side = 'Sell' THEN o.Price END ASC, " +
                 "         CASE WHEN @Side = 'Buy' THEN o.Price END DESC, o.CreatedAt",
-                Db.P("@Side", side), Db.P("@PriceCurrency", priceCurrency), Db.P("@Currency", currency));
+                Db.P("@Side", side), Db.P("@PriceCurrency", priceCurrency),
+                Db.P("@Currency", currency), Db.P("@Search", search));
         }
 
         /// <summary>My own ads.</summary>
