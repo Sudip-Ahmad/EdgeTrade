@@ -1,6 +1,6 @@
 /* =====================================================================
    EdgeTrade - database setup
-   Creates EdgeTradeDB from scratch with 8 tables and demo data.
+   Creates EdgeTradeDB from scratch with 9 tables and demo data.
    Run it in SSMS or Visual Studio (SQL Server Object Explorer) against
    (localdb)\MSSQLLocalDB. Every demo account uses the password: 1234
    ===================================================================== */
@@ -139,6 +139,16 @@ CREATE TABLE dbo.Settings
     PriceBandPct    DECIMAL(5,2)   NOT NULL CHECK (PriceBandPct > 0 AND PriceBandPct <= 50),
     FeePct          DECIMAL(5,2)   NOT NULL CHECK (FeePct >= 0 AND FeePct <= 10),
     FeesEarnedBdt   DECIMAL(18,6)  NOT NULL DEFAULT 0
+);
+
+/* 9. Ratings: after a completed trade, the buyer and the seller can rate each other once (1 to 5). */
+CREATE TABLE dbo.Ratings
+(
+    TradeId      INT  NOT NULL REFERENCES dbo.Trades(TradeId),
+    RaterId      INT  NOT NULL REFERENCES dbo.Users(UserId),
+    RatedUserId  INT  NOT NULL REFERENCES dbo.Users(UserId),
+    Stars        INT  NOT NULL CHECK (Stars BETWEEN 1 AND 5),
+    CONSTRAINT PK_Ratings PRIMARY KEY (TradeId, RaterId)
 );
 GO
 

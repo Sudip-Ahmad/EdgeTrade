@@ -12,6 +12,7 @@ namespace EdgeTrade.Forms
     {
         private readonly OrderRepository _orders = new OrderRepository();
         private readonly TradeRepository _trades = new TradeRepository();
+        private readonly RatingRepository _ratings = new RatingRepository();
 
         public MyOrdersPage()
         {
@@ -110,6 +111,35 @@ namespace EdgeTrade.Forms
             {
                 MessageBox.Show("The platform fee is taken from your wallet on bKash trades. " + ex.Message,
                                 "Confirm payment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        /// <summary>Rates the other trader of the selected trade from 1 to 5.</summary>
+        private void btnRate_Click(object sender, EventArgs e)
+        {
+            if (dgvMyTrades.CurrentRow == null)
+            {
+                MessageBox.Show("Select a trade in the table first.", "Rate trader");
+                return;
+            }
+
+            int stars;
+            if (!int.TryParse(txtRating.Text, out stars) || stars < 1 || stars > 5)
+            {
+                MessageBox.Show("Enter a whole number from 1 to 5.", "Rate trader");
+                return;
+            }
+
+            int tradeId = (int)dgvMyTrades.CurrentRow.Cells[colTradeId.Index].Value;
+            try
+            {
+                _ratings.AddRating(tradeId, Session.CurrentUser.UserId, stars);
+                txtRating.Clear();
+                MessageBox.Show("Your rating was saved.", "Rate trader");
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Rate trader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

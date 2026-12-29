@@ -19,7 +19,8 @@ namespace EdgeTrade.Data
                 "       o.Quantity, o.RemainingQuantity, " +
                 "       (o.Price - c.RateToBdt / p.RateToBdt) / (c.RateToBdt / p.RateToBdt) * 100 AS VsLive, " +
                 "       (SELECT COUNT(*) FROM dbo.Trades t WHERE (t.BuyerId = u.UserId OR t.SellerId = u.UserId) AND t.Status = 'Completed') AS CompletedTrades, " +
-                "       (SELECT COUNT(*) FROM dbo.Trades t WHERE (t.BuyerId = u.UserId OR t.SellerId = u.UserId) AND t.Status = 'Rejected') AS RejectedTrades " +
+                "       (SELECT COUNT(*) FROM dbo.Trades t WHERE (t.BuyerId = u.UserId OR t.SellerId = u.UserId) AND t.Status = 'Rejected') AS RejectedTrades, " +
+                "       (SELECT ISNULL(AVG(CAST(r.Stars AS DECIMAL(5,2))), 0) FROM dbo.Ratings r WHERE r.RatedUserId = u.UserId) AS Rating " +
                 "FROM dbo.Orders o " +
                 "JOIN dbo.Users u ON u.UserId = o.UserId " +
                 "JOIN dbo.Currencies c ON c.CurrencyCode = o.Currency " +
