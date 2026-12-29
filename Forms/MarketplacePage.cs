@@ -316,21 +316,24 @@ namespace EdgeTrade.Forms
             TextRenderer.DrawText(g, Initials(name), _nameFont, avatar, tint,
                                   TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
 
-            // Name on top, "★ 4.5  ·  3 trades  ·  100% completion" underneath.
+            // Name and rating on top, "3 trades  ·  100% completion" underneath.
             int completed = (int)ad["CompletedTrades"];
             int rejected = (int)ad["RejectedTrades"];
             int completion = completed + rejected == 0 ? 100 : completed * 100 / (completed + rejected);
             string details = completed + (completed == 1 ? " trade" : " trades") + "  ·  " + completion + "% completion";
             decimal rating = (decimal)ad["Rating"];   // 0 = nobody has rated this trader yet
-            if (rating > 0)
-            {
-                details = "★ " + rating.ToString("0.0") + "  ·  " + details;
-            }
+            string stars = rating > 0 ? "★ " + rating.ToString("0.0") + " / 5" : "No ratings yet";
 
             int left = avatar.Right + (int)(12 * s);
             Rectangle top = new Rectangle(left, cell.Y, cell.Right - left, cell.Height / 2);
             Rectangle bottom = new Rectangle(left, cell.Y + cell.Height / 2, cell.Right - left, cell.Height / 2);
             TextRenderer.DrawText(g, name, _nameFont, top, AppColors.Text, TextFormatFlags.Bottom | TextFormatFlags.EndEllipsis);
+
+            // The rating goes right after the name.
+            int nameWidth = TextRenderer.MeasureText(name, _nameFont).Width;
+            Rectangle afterName = new Rectangle(left + nameWidth, cell.Y, cell.Right - left - nameWidth, cell.Height / 2);
+            TextRenderer.DrawText(g, stars, _smallFont, afterName, rating > 0 ? AppColors.Escrow : AppColors.Muted,
+                                  TextFormatFlags.Bottom | TextFormatFlags.EndEllipsis);
             TextRenderer.DrawText(g, details, _smallFont, bottom, AppColors.Muted, TextFormatFlags.Top | TextFormatFlags.EndEllipsis);
         }
 
