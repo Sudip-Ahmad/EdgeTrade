@@ -61,6 +61,9 @@
             this.lblTradesTitle = new System.Windows.Forms.Label();
             this.lblTradesHint = new System.Windows.Forms.Label();
             this.btnConfirmPayment = new System.Windows.Forms.Button();
+            this.lblRating = new System.Windows.Forms.Label();
+            this.txtRating = new System.Windows.Forms.TextBox();
+            this.btnRate = new System.Windows.Forms.Button();
             this.dgvMyTrades = new EdgeTrade.Controls.ThemedGrid();
             this.colTradeId = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colTradeRole = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -337,7 +340,7 @@
             this.lblTradesHint.AutoSize = true;
             this.lblTradesHint.Font = new System.Drawing.Font("Segoe UI Variable Text", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblTradesHint.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
-            this.lblTradesHint.Location = new System.Drawing.Point(2, 426);
+            this.lblTradesHint.Location = new System.Drawing.Point(2, 436);
             this.lblTradesHint.Text = "If you are the seller, check the payment (or the bKash ID), then confirm. An admin then releases the money.";
             this.lblTradesHint.Name = "lblTradesHint";
             // 
@@ -358,6 +361,48 @@
             this.btnConfirmPayment.UseVisualStyleBackColor = false;
             this.btnConfirmPayment.Name = "btnConfirmPayment";
             this.btnConfirmPayment.Click += new System.EventHandler(this.btnConfirmPayment_Click);
+            // 
+            // lblRating
+            // 
+            this.lblRating.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
+            this.lblRating.AutoSize = true;
+            this.lblRating.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblRating.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(179)))), ((int)(((byte)(163)))), ((int)(((byte)(214)))));
+            this.lblRating.Location = new System.Drawing.Point(478, 405);
+            this.lblRating.Text = "Rating (1-5)";
+            this.lblRating.Name = "lblRating";
+            // 
+            // txtRating
+            // 
+            this.txtRating.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
+            this.txtRating.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(29)))), ((int)(((byte)(18)))), ((int)(((byte)(54)))));
+            this.txtRating.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.txtRating.Font = new System.Drawing.Font("Segoe UI Variable Text", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtRating.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
+            this.txtRating.Location = new System.Drawing.Point(566, 401);
+            this.txtRating.MaxLength = 1;
+            this.txtRating.Size = new System.Drawing.Size(50, 27);
+            this.txtRating.TabIndex = 5;
+            this.txtRating.Name = "txtRating";
+            // 
+            // btnRate
+            // 
+            this.btnRate.Anchor = ((System.Windows.Forms.AnchorStyles)(System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right));
+            this.btnRate.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(36)))), ((int)(((byte)(22)))), ((int)(((byte)(63)))));
+            this.btnRate.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnRate.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(213)))), ((int)(((byte)(79)))));
+            this.btnRate.FlatAppearance.BorderSize = 1;
+            this.btnRate.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(48)))), ((int)(((byte)(32)))), ((int)(((byte)(90)))));
+            this.btnRate.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnRate.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnRate.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(213)))), ((int)(((byte)(79)))));
+            this.btnRate.Location = new System.Drawing.Point(626, 396);
+            this.btnRate.Size = new System.Drawing.Size(134, 36);
+            this.btnRate.TabIndex = 6;
+            this.btnRate.Text = "Rate trader";
+            this.btnRate.UseVisualStyleBackColor = false;
+            this.btnRate.Name = "btnRate";
+            this.btnRate.Click += new System.EventHandler(this.btnRate_Click);
             // 
             // dgvMyTrades
             // 
@@ -388,13 +433,13 @@
             this.dgvMyTrades.DefaultCellStyle = dataGridViewCellStyle9;
             this.dgvMyTrades.EnableHeadersVisualStyles = false;
             this.dgvMyTrades.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(63)))), ((int)(((byte)(44)))), ((int)(((byte)(104)))));
-            this.dgvMyTrades.Location = new System.Drawing.Point(0, 454);
+            this.dgvMyTrades.Location = new System.Drawing.Point(0, 464);
             this.dgvMyTrades.MultiSelect = false;
             this.dgvMyTrades.ReadOnly = true;
             this.dgvMyTrades.RowHeadersVisible = false;
             this.dgvMyTrades.RowTemplate.Height = 44;
             this.dgvMyTrades.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvMyTrades.Size = new System.Drawing.Size(992, 286);
+            this.dgvMyTrades.Size = new System.Drawing.Size(992, 276);
             this.dgvMyTrades.TabIndex = 4;
             this.dgvMyTrades.Name = "dgvMyTrades";
             this.dgvMyTrades.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvMyTrades_CellFormatting);
@@ -503,6 +548,9 @@
             this.Controls.Add(this.lblTradesTitle);
             this.Controls.Add(this.lblTradesHint);
             this.Controls.Add(this.btnConfirmPayment);
+            this.Controls.Add(this.lblRating);
+            this.Controls.Add(this.txtRating);
+            this.Controls.Add(this.btnRate);
             this.Controls.Add(this.dgvMyTrades);
             this.Font = new System.Drawing.Font("Segoe UI Variable Text", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(243)))), ((int)(((byte)(255)))));
@@ -529,6 +577,9 @@
         private System.Windows.Forms.Label lblTradesTitle;
         private System.Windows.Forms.Label lblTradesHint;
         private System.Windows.Forms.Button btnConfirmPayment;
+        private System.Windows.Forms.Label lblRating;
+        private System.Windows.Forms.TextBox txtRating;
+        private System.Windows.Forms.Button btnRate;
         private EdgeTrade.Controls.ThemedGrid dgvMyTrades;
         private System.Windows.Forms.DataGridViewTextBoxColumn colAdId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colAdSide;

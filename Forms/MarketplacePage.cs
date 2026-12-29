@@ -316,11 +316,16 @@ namespace EdgeTrade.Forms
             TextRenderer.DrawText(g, Initials(name), _nameFont, avatar, tint,
                                   TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
 
-            // Name on top, "3 trades · 100% completion" underneath.
+            // Name on top, "★ 4.5  ·  3 trades  ·  100% completion" underneath.
             int completed = (int)ad["CompletedTrades"];
             int rejected = (int)ad["RejectedTrades"];
             int completion = completed + rejected == 0 ? 100 : completed * 100 / (completed + rejected);
             string details = completed + (completed == 1 ? " trade" : " trades") + "  ·  " + completion + "% completion";
+            decimal rating = (decimal)ad["Rating"];   // 0 = nobody has rated this trader yet
+            if (rating > 0)
+            {
+                details = "★ " + rating.ToString("0.0") + "  ·  " + details;
+            }
 
             int left = avatar.Right + (int)(12 * s);
             Rectangle top = new Rectangle(left, cell.Y, cell.Right - left, cell.Height / 2);

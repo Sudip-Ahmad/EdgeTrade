@@ -62,6 +62,7 @@
     <Compile Include="Data\Db.cs" />
     <Compile Include="Data\OrderRepository.cs" />
     <Compile Include="Data\RateHistoryRepository.cs" />
+    <Compile Include="Data\RatingRepository.cs" />
     <Compile Include="Data\TradeRepository.cs" />
     <Compile Include="Data\UserRepository.cs" />
     <Compile Include="Data\WalletRepository.cs" />
